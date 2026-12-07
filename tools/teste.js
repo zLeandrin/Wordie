@@ -16,5 +16,8 @@ const g = {
 };
 const f = new Function(...Object.keys(g), src + `;return {run: async () => { await loadDictionary();
   return { acento: [disp('ACO'), disp('CEU'), disp('CASA'), disp('CAFE')], tem: ['ARO','OCO','ORE','PAS','ECO'].map(w => dict.has(w)),
-           board: board.join(''), possiveis: solve().size }; }}`);
+           board: board.join(''), possiveis: solve().size,
+           dist: (() => { const ns = [], ls = []; for (let a = 0; a < 60; a++) { const q = quality(generateBoard('X' + a, 0)); ns.push(q.n); ls.push(q.long); }
+             ns.sort((x, y) => x - y); ls.sort((x, y) => x - y); return { n: [ns[0], ns[15], ns[30], ns[45], ns[59]], long: [ls[0], ls[15], ls[30], ls[45], ls[59]] }; })(),
+           ms: (() => { const t = Date.now(); const c = []; for (let k = 0; k < 5; k++) { code = 'T' + k; const b = pickBoard(); c.push(quality(b).n); } return { avgMs: (Date.now() - t) / 5, c }; })() }; }}`);
 f(...Object.values(g)).run().then((r) => console.log(JSON.stringify(r)));

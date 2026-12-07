@@ -3,14 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#1b1530">
+    <meta name="theme-color" content="#050b18">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Wordie">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
     <title>Wordie</title>
 </head>
 <body>
     <main class="frame menu">
-        <h1 class="logo">WORD<span>IE</span></h1>
-        <p class="subtitle">Ache o máximo de palavras antes do tempo acabar</p>
+        <div class="brand">
+            <span class="brand-tag">DARK HOUR // WORD GRID</span>
+            <h1 class="logo">WORD<span>IE</span></h1>
+            <p class="subtitle">Conecte letras vizinhas antes do relógio zerar</p>
+        </div>
 
         <form id="start-form" class="menu-form">
             <fieldset class="opt">
@@ -29,22 +38,25 @@
             <button type="submit" class="btn primary">Iniciar jogo</button>
         </form>
 
-        <button type="button" class="btn" id="daily-btn">Desafio do dia</button>
+        <div class="menu-secondary">
+            <button type="button" class="btn" id="daily-btn">Desafio do dia</button>
+            <button type="button" class="btn ghost" id="rules-btn">Regras</button>
+        </div>
+        <button type="button" class="btn ghost hidden" id="install-btn">Instalar no aparelho</button>
         <p class="hint" id="best"></p>
-
-        <button type="button" class="btn" id="rules-btn">Regras</button>
     </main>
 
     <dialog id="rules">
-        <h2>Regras</h2>
-        <ul>
-            <li>Arraste o dedo (ou o mouse) por letras <b>vizinhas</b> — inclusive na diagonal. Escolha grade (4×4 a 6×6) e tempo no menu.</li>
-            <li>Cada dado só pode ser usado uma vez por palavra.</li>
-            <li>Palavras com no mínimo <b>3 letras</b>. Plurais e verbos conjugados valem. Acentos e ç são ignorados (CAFÉ = CAFE).</li>
-            <li>No PC você também pode digitar a palavra e apertar Enter.</li>
-            <li>Pontos: 3–4 letras = 1 · 5 = 2 · 6 = 3 · 7 = 5 · 8+ = 11</li>
-        </ul>
-        <form method="dialog"><button class="btn primary">Entendi</button></form>
+        <div class="dialog-inner">
+            <h2>Regras</h2>
+            <ul>
+                <li>Arraste o dedo ou o mouse por letras <b>vizinhas</b> — na horizontal, vertical ou diagonal.</li>
+                <li>Cada peça só pode ser usada uma vez por palavra. Voltar para a peça anterior desfaz o último passo.</li>
+                <li>Mínimo de <b>3 letras</b>. Plurais e verbos conjugados valem; acentos e ç aparecem automaticamente (ACO → AÇO).</li>
+                <li><b>Pontos:</b> 3–4 letras = 1 · 5 = 2 · 6 = 3 · 7 = 5 · 8+ = 11</li>
+            </ul>
+            <form method="dialog"><button class="btn primary">Entendi</button></form>
+        </div>
     </dialog>
 
     <script>
@@ -57,7 +69,7 @@
         const showBest = () => {
             const f = new FormData(form);
             const b = localStorage.getItem(`wordie-best-${f.get('s')}-${f.get('t')}`);
-            bestEl.textContent = b ? '🏆 Seu recorde nesta combinação: ' + b + ' pontos' : '';
+            bestEl.textContent = b ? 'RECORDE // ' + b + ' PTS' : '';
         };
         form.addEventListener('change', showBest);
         showBest();
@@ -72,6 +84,25 @@
         });
         const rules = document.getElementById('rules');
         document.getElementById('rules-btn').addEventListener('click', () => rules.showModal());
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('install-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+        });
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+        });
+        window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
     </script>
 </body>
 </html>

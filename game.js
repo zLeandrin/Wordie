@@ -1,8 +1,7 @@
-// =====================================================================
-//  Wordie — protótipo de jogo estilo Boggle
-//  - Grade 4x4 gerada a partir de um CÓDIGO (seed): mesmo código = mesma grade
-//  - Arrastar com dedo/mouse ou digitar a palavra
-//  - Dicionário opcional: coloque um "palavras.txt" (uma palavra por linha)
+﻿// =====================================================================
+//  Wordie — jogo solo estilo Boggle (visual minimalista inspirado em P3)
+//  - Grades 4x4, 5x5 e 6x6 com mínimo garantido de palavras
+//  - Seleção por arraste (dedo ou mouse) com trilha vetorial
 // =====================================================================
 
 const params = new URLSearchParams(location.search);
@@ -40,11 +39,12 @@ function mulberry32(a) {
     };
 }
 function randomCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O/1/I pra evitar confusão
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let s = '';
     for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
     return s;
 }
+
 // Letras com peso (grades maiores). Peso ~ frequência no português, vogais ligeiramente reforçadas.
 const WEIGHTS = {
     A: 14, E: 12, O: 10, S: 7, R: 6, I: 7, N: 5, D: 5, M: 4, U: 4, T: 5, C: 4, L: 3,
@@ -65,8 +65,8 @@ function generateWeighted(rng, n) {
         if (v >= 0.35 && v <= 0.5) return b;
     }
 }
-function generateBoard(code) {
-    const rng = mulberry32(hashString(code + (SIZE === 4 ? '' : '#' + SIZE)));
+function generateBoard(code, attempt = 0) {
+    const rng = mulberry32(hashString(code + (SIZE === 4 ? '' : '#' + SIZE) + (attempt ? '@' + attempt : '')));
     if (SIZE !== 4) return generateWeighted(rng, SIZE * SIZE);
     const dice = DICE.map((x) => x.slice());
     for (let i = dice.length - 1; i > 0; i--) {
@@ -99,48 +99,119 @@ function neighbors(i) {
     return out;
 }
 
+// ---------- Áudio minimalista (Web Audio API, sem arquivos externos) ----------
+let audioCtx = null;
+let muted = localStorage.getItem('wordie-mute') === '1';
+function tone(freq, dur = 0.05, type = 'triangle', gain = 0.05, delay = 0) {
+    if (muted) return;
+    const Ctx = typeof AudioContext !== 'undefined' ? AudioContext
+        : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null);
+    if (!Ctx) return;
+    try {
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(gain, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur);
+    } catch { /* ignora bloqueio de autoplay */ }
+}
+const sfx = {
+    step: (n) => tone(480 + Math.min(n, 10) * 55, 0.045, 'triangle', 0.045),
+    undo: () => tone(390, 0.04, 'sine', 0.04),
+    ok: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.13, 'triangle', 0.06, 0.055); },
+    bad: () => tone(195, 0.09, 'sawtooth', 0.03),
+};
+
 // ---------- Estado ----------
 let code = (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 if (!code) {
     code = randomCode();
     params.set('c', code);
-    history.replaceState(null, '', '?' + params.toString()); // deixa a URL compartilhável
+    history.replaceState(null, '', '?' + params.toString());
 }
 
-const board = generateBoard(code);
+let board = [];
 const found = new Map(); // palavra -> pontos
 let score = 0;
 let path = [];
+let rects = [];
 let dragging = false;
 let running = true;
 let endTime = Infinity;
-let dict = null;       // Set de palavras normalizadas
-let accents = new Map(); // palavra sem acento -> forma acentuada (aco -> AÇO)
+let dict = null;         // Set de palavras normalizadas
+let accents = new Map(); // palavra sem acento -> forma acentuada (ACO -> AÇO)
 const disp = (w) => (accents.get(w) || w);
-let dictSorted = null; // array ordenado (para busca de prefixo no solver)
+let dictSorted = null;   // array ordenado (para busca de prefixo no solver)
 
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
 const currentEl = $('current');
+const trailLine = $('trail-line');
+const soundBtn = $('sound-btn');
+
+function fmt(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+
 $('code').textContent = SIZE + '×' + SIZE;
 boardEl.style.setProperty('--n', SIZE);
 $('timer').textContent = fmt(DURATION);
 
-const cells = board.map((letter, i) => {
-    const el = document.createElement('div');
-    el.className = 'cell' + (letter === 'QU' ? ' qu' : '');
-    el.textContent = letter === 'QU' ? 'Qu' : letter;
-    el.dataset.i = i;
-    boardEl.appendChild(el);
-    return el;
-});
+if (soundBtn) {
+    soundBtn.classList.toggle('muted', muted);
+    soundBtn.addEventListener('click', () => {
+        muted = !muted;
+        localStorage.setItem('wordie-mute', muted ? '1' : '0');
+        soundBtn.classList.toggle('muted', muted);
+        if (!muted) sfx.step(2);
+    });
+}
 
-function fmt(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+let cells = [];
+function buildBoard() {
+    board = pickBoard();
+    boardEl.innerHTML = '';
+    cells = board.map((letter, i) => {
+        const el = document.createElement('div');
+        el.className = 'cell' + (letter === 'QU' ? ' qu' : '');
+        el.style.setProperty('--i', i);
+        el.textContent = letter === 'QU' ? 'Qu' : letter;
+        el.dataset.i = i;
+        boardEl.appendChild(el);
+        return el;
+    });
+}
+
 const wordFromPath = (p) => p.map((i) => board[i]).join('');
 
+function updateTrail() {
+    if (!trailLine || typeof trailLine.setAttribute !== 'function') return;
+    if (path.length < 2 || !rects.length) {
+        trailLine.setAttribute('points', '');
+        return;
+    }
+    const br = boardEl.getBoundingClientRect();
+    const pts = path.map((i) => {
+        const r = rects[i];
+        return `${(r.left - br.left + r.width / 2).toFixed(1)},${(r.top - br.top + r.height / 2).toFixed(1)}`;
+    }).join(' ');
+    trailLine.setAttribute('points', pts);
+}
+
 function render() {
-    cells.forEach((c, i) => c.classList.toggle('sel', path.includes(i)));
+    const head = path.length ? path[path.length - 1] : -1;
+    cells.forEach((c, i) => {
+        c.classList.toggle('sel', path.includes(i));
+        c.classList.toggle('head', i === head);
+    });
+    updateTrail();
     currentEl.className = 'current';
     currentEl.innerHTML = path.length ? wordFromPath(path) : '&nbsp;';
 }
@@ -149,7 +220,8 @@ function flash(indices, kind, text) {
     indices.forEach((i) => cells[i].classList.add(kind));
     currentEl.className = 'current ' + kind;
     currentEl.textContent = text;
-    if (navigator.vibrate && kind !== 'ok') navigator.vibrate(40);
+    if (kind === 'ok') sfx.ok(); else sfx.bad();
+    if (navigator.vibrate && kind !== 'ok') navigator.vibrate(35);
     setTimeout(() => {
         indices.forEach((i) => cells[i].classList.remove(kind));
         if (!dragging) { currentEl.className = 'current'; currentEl.innerHTML = '&nbsp;'; }
@@ -175,13 +247,12 @@ function submit(word, p) {
 }
 
 // ---------- Arrastar (mouse + toque, via Pointer Events) ----------
-let rects = [];
-function hitCell(x, y) {
-    // Só considera o "miolo" de cada célula: facilita fazer diagonais sem pegar vizinhos.
+function hitCell(x, y, radiusFactor = 0.40) {
+    // Raio menor durante o movimento facilita diagonais sem esbarrar nos vizinhos.
     for (let i = 0; i < rects.length; i++) {
         const r = rects[i];
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        const rad = r.width * 0.42;
+        const rad = r.width * radiusFactor;
         if ((x - cx) ** 2 + (y - cy) ** 2 <= rad * rad) return i;
     }
     return null;
@@ -190,24 +261,31 @@ function hitCell(x, y) {
 boardEl.addEventListener('pointerdown', (e) => {
     if (!running) return;
     rects = cells.map((c) => c.getBoundingClientRect());
-    const i = hitCell(e.clientX, e.clientY);
+    const i = hitCell(e.clientX, e.clientY, 0.48);
     if (i === null) return;
     e.preventDefault();
     boardEl.setPointerCapture(e.pointerId);
     dragging = true;
     path = [i];
+    sfx.step(1);
     render();
 });
 
 boardEl.addEventListener('pointermove', (e) => {
     if (!dragging) return;
-    const i = hitCell(e.clientX, e.clientY);
+    const i = hitCell(e.clientX, e.clientY, 0.40);
     if (i === null) return;
     const last = path[path.length - 1];
     if (i === last) return;
-    if (path.length > 1 && i === path[path.length - 2]) { path.pop(); render(); return; } // voltar desfaz
+    if (path.length > 1 && i === path[path.length - 2]) {
+        path.pop();
+        sfx.undo();
+        render();
+        return;
+    }
     if (path.includes(i) || !adjacent(last, i)) return;
     path.push(i);
+    sfx.step(path.length);
     render();
 });
 
@@ -222,41 +300,6 @@ function endDrag() {
 boardEl.addEventListener('pointerup', endDrag);
 boardEl.addEventListener('pointercancel', endDrag);
 
-// ---------- Digitar (PC) ----------
-function findPath(word) {
-    // DFS: procura um caminho válido na grade que forme a palavra
-    const dfs = (i, pos, used) => {
-        const tile = board[i];
-        if (!word.startsWith(tile, pos)) return null;
-        const next = pos + tile.length;
-        used.push(i);
-        if (next === word.length) return used.slice();
-        for (const n of neighbors(i)) {
-            if (used.includes(n)) continue;
-            const r = dfs(n, next, used);
-            if (r) return r;
-        }
-        used.pop();
-        return null;
-    };
-    for (let i = 0; i < board.length; i++) {
-        const r = dfs(i, 0, []);
-        if (r) return r;
-    }
-    return null;
-}
-
-$('type-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = $('type-input');
-    const word = normalize(input.value);
-    input.value = '';
-    if (!word) return;
-    const p = findPath(word);
-    if (!p) return flash([], 'bad', 'não está na grade');
-    submit(word, p);
-});
-
 // ---------- Timer ----------
 function tick() {
     const left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
@@ -267,7 +310,7 @@ function tick() {
     setTimeout(tick, 250);
 }
 
-// ---------- Dicionário (opcional) ----------
+// ---------- Dicionário ----------
 async function loadDictionary() {
     const status = $('dict-status');
     status.textContent = 'Carregando dicionário…';
@@ -285,9 +328,9 @@ async function loadDictionary() {
         }
         dict = new Set(words);
         dictSorted = [...dict].sort();
-        status.textContent = `Dicionário ativo (${dict.size.toLocaleString('pt-BR')} palavras)`;
+        status.textContent = `${dict.size.toLocaleString('pt-BR')} palavras ativas`;
     } catch {
-        status.textContent = 'Dicionário não carregou (abra por um servidor/GitHub Pages): qualquer palavra conta.';
+        status.textContent = 'Dicionário offline (abra via servidor local ou GitHub Pages)';
     }
 }
 
@@ -307,18 +350,41 @@ function hasPrefix(prefix) {
     }
     return lo < dictSorted.length && dictSorted[lo].startsWith(prefix);
 }
-function solve() {
+function solve(b = board) {
     const out = new Set();
     const dfs = (i, word, used) => {
-        word += board[i];
+        word += b[i];
         if (!hasPrefix(word)) return;
         if (word.length >= MIN_LEN && dict.has(word)) out.add(word);
         used.add(i);
         for (const n of neighbors(i)) if (!used.has(n)) dfs(n, word, used);
         used.delete(i);
     };
-    for (let i = 0; i < board.length; i++) dfs(i, '', new Set());
+    for (let i = 0; i < b.length; i++) dfs(i, '', new Set());
     return out;
+}
+
+// ---------- Grade com mínimo garantido ----------
+const MIN_WORDS = { 4: 100, 5: 220, 6: 350 }[SIZE];
+const MIN_LONG = { 4: 25, 5: 80, 6: 130 }[SIZE]; // palavras com 5+ letras
+const MAX_ATTEMPTS = 300;
+function quality(b) {
+    const all = solve(b);
+    let long = 0;
+    for (const w of all) if (w.length >= 5) long++;
+    return { n: all.size, long };
+}
+function pickBoard() {
+    let best = null, bestScore = -1;
+    for (let a = 0; a < MAX_ATTEMPTS; a++) {
+        const b = generateBoard(code, a);
+        if (!dict) return b;
+        const q = quality(b);
+        if (q.n >= MIN_WORDS && q.long >= MIN_LONG) return b;
+        const s = Math.min(q.n / MIN_WORDS, 1) + Math.min(q.long / MIN_LONG, 1);
+        if (s > bestScore) { bestScore = s; best = b; }
+    }
+    return best;
 }
 
 // ---------- Fim de jogo ----------
@@ -350,7 +416,7 @@ function finish() {
         }
     }
     const b = saveBest();
-    summary += b.isNew ? ' · 🏆 novo recorde!' : ` · recorde: ${b.best}`;
+    summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
     $('end-summary').textContent = summary;
     $('end').classList.remove('hidden');
 }
@@ -358,8 +424,8 @@ function finish() {
 $('share-btn').addEventListener('click', async () => {
     const url = location.origin + location.pathname + '?c=' + code + '&s=' + SIZE + '&t=' + DURATION;
     const longest = [...found.keys()].sort((a, b) => b.length - a.length)[0];
-    const text = `🔠 Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pontos · ${found.size} palavras` +
-        (longest ? `\nMaior: ${disp(longest)}` : '') + `\nJogue a mesma grade: ${url}`;
+    const text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+        (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
     try {
         if (navigator.share) await navigator.share({ text });
         else { await navigator.clipboard.writeText(text); $('share-btn').textContent = 'Copiado! ✓'; }
@@ -369,7 +435,11 @@ $('share-btn').addEventListener('click', async () => {
 $('again-btn').addEventListener('click', () => { location.href = 'pag2.html?s=' + SIZE + '&t=' + DURATION; });
 
 // ---------- Start ----------
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 loadDictionary().then(() => {
-    endTime = Date.now() + DURATION * 1000; // o relógio só começa depois do dicionário carregar
+    buildBoard();
+    endTime = Date.now() + DURATION * 1000;
     tick();
 });

@@ -3,49 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#1b1530">
+    <meta name="theme-color" content="#050b18">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Wordie">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
     <title>Wordie — partida</title>
 </head>
 <body>
     <main class="frame game">
         <header class="hud">
-            <a href="index.html" class="hud-back" aria-label="Voltar ao menu">✕</a>
+            <a href="index.html" class="hud-icon" aria-label="Voltar ao menu" title="Menu">✕</a>
             <div class="hud-item"><span class="hud-label">Grade</span><span id="code">----</span></div>
             <div class="hud-item"><span class="hud-label">Tempo</span><span id="timer">3:00</span></div>
             <div class="hud-item"><span class="hud-label">Pontos</span><span id="score">0</span></div>
+            <button type="button" id="sound-btn" class="hud-icon" aria-label="Alternar som" title="Som">♪</button>
         </header>
 
         <div id="current" class="current">&nbsp;</div>
 
-        <div id="board" class="board" aria-label="Grade de letras"></div>
-
-        <form id="type-form" class="type-form">
-            <input id="type-input" type="text" placeholder="ou digite a palavra + Enter"
-                   autocomplete="off" autocapitalize="characters" spellcheck="false">
-        </form>
+        <div class="board-wrap">
+            <svg id="trail" class="trail" aria-hidden="true">
+                <polyline id="trail-line" points="" />
+            </svg>
+            <div id="board" class="board" aria-label="Grade de letras"></div>
+        </div>
 
         <p id="dict-status" class="dict-status"></p>
 
         <section class="found">
-            <h2>Palavras (<span id="found-count">0</span>)</h2>
+            <div class="found-head">
+                <h2>Palavras</h2>
+                <span id="found-count" class="found-badge">0</span>
+            </div>
             <ul id="found-list"></ul>
         </section>
     </main>
 
     <div id="end" class="end hidden">
         <div class="end-card">
-            <h2>Fim de jogo!</h2>
-            <p class="end-score"><span id="end-score">0</span> pontos</p>
+            <span class="brand-tag">FIM DO TEMPO</span>
+            <p class="end-score"><span id="end-score">0</span> <small>PTS</small></p>
             <p id="end-summary" class="end-summary"></p>
             <ul id="end-list" class="end-list"></ul>
-            <div id="end-missed-wrap" class="hidden">
-                <h3>Algumas que ficaram de fora</h3>
+            <div id="end-missed-wrap" class="missed-wrap hidden">
+                <h3>Ficaram na grade</h3>
                 <ul id="end-missed" class="end-list missed"></ul>
             </div>
-            <button id="share-btn" class="btn primary">Compartilhar resultado</button>
-            <button id="again-btn" class="btn">Nova partida</button>
-            <a href="index.html" class="btn">Menu</a>
+            <div class="end-actions">
+                <button id="share-btn" class="btn primary">Compartilhar resultado</button>
+                <button id="again-btn" class="btn">Nova partida</button>
+                <a href="index.html" class="btn ghost">Menu</a>
+            </div>
         </div>
     </div>
 

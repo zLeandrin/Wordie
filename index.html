@@ -1,15 +1,77 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1530">
     <link rel="stylesheet" href="style.css">
-    <title>wordie</title>
+    <title>Wordie</title>
 </head>
 <body>
-    <div class="frame">
-    <button type="button" href="pag2.html" > <a href="pag2.html">Iniciar jogo</a></button>
-    <button type="button">Regras</button>
-    </div>
+    <main class="frame menu">
+        <h1 class="logo">WORD<span>IE</span></h1>
+        <p class="subtitle">Ache o máximo de palavras antes do tempo acabar</p>
+
+        <form id="start-form" class="menu-form">
+            <fieldset class="opt">
+                <legend>Grade</legend>
+                <label><input type="radio" name="s" value="4" checked><span>4×4</span></label>
+                <label><input type="radio" name="s" value="5"><span>5×5</span></label>
+                <label><input type="radio" name="s" value="6"><span>6×6</span></label>
+            </fieldset>
+            <fieldset class="opt">
+                <legend>Tempo</legend>
+                <label><input type="radio" name="t" value="30"><span>30s</span></label>
+                <label><input type="radio" name="t" value="60"><span>1 min</span></label>
+                <label><input type="radio" name="t" value="90"><span>1:30</span></label>
+                <label><input type="radio" name="t" value="180" checked><span>3 min</span></label>
+            </fieldset>
+            <button type="submit" class="btn primary">Iniciar jogo</button>
+        </form>
+
+        <button type="button" class="btn" id="daily-btn">Desafio do dia</button>
+        <p class="hint" id="best"></p>
+
+        <button type="button" class="btn" id="rules-btn">Regras</button>
+    </main>
+
+    <dialog id="rules">
+        <h2>Regras</h2>
+        <ul>
+            <li>Arraste o dedo (ou o mouse) por letras <b>vizinhas</b> — inclusive na diagonal. Escolha grade (4×4 a 6×6) e tempo no menu.</li>
+            <li>Cada dado só pode ser usado uma vez por palavra.</li>
+            <li>Palavras com no mínimo <b>3 letras</b>. Plurais e verbos conjugados valem. Acentos e ç são ignorados (CAFÉ = CAFE).</li>
+            <li>No PC você também pode digitar a palavra e apertar Enter.</li>
+            <li>Pontos: 3–4 letras = 1 · 5 = 2 · 6 = 3 · 7 = 5 · 8+ = 11</li>
+        </ul>
+        <form method="dialog"><button class="btn primary">Entendi</button></form>
+    </dialog>
+
+    <script>
+        const form = document.getElementById('start-form');
+        const opts = () => {
+            const f = new FormData(form);
+            return 's=' + f.get('s') + '&t=' + f.get('t');
+        };
+        const bestEl = document.getElementById('best');
+        const showBest = () => {
+            const f = new FormData(form);
+            const b = localStorage.getItem(`wordie-best-${f.get('s')}-${f.get('t')}`);
+            bestEl.textContent = b ? '🏆 Seu recorde nesta combinação: ' + b + ' pontos' : '';
+        };
+        form.addEventListener('change', showBest);
+        showBest();
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            location.href = 'pag2.html?' + opts();
+        });
+        document.getElementById('daily-btn').addEventListener('click', () => {
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            location.href = 'pag2.html?' + opts() + '&c=D' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+        });
+        const rules = document.getElementById('rules');
+        document.getElementById('rules-btn').addEventListener('click', () => rules.showModal());
+    </script>
 </body>
 </html>

@@ -1405,6 +1405,7 @@ acovardei
 acovardem
 acovardo
 acovardou
+acre
 acredita
 acreditacao	acreditação
 acreditada
@@ -6145,6 +6146,7 @@ arados
 aragao	aragão
 aragones	aragonês
 aragonesa
+aram
 aramaico
 arame
 arames
@@ -8271,6 +8273,7 @@ aumentemos
 aumento
 aumentos
 aumentou
+aura
 auras
 aurea	áurea
 aurelia
@@ -9915,6 +9918,7 @@ besuntadas
 besuntado
 besuntados
 besuntar
+beta
 betania	betânia
 betas
 beterraba
@@ -14721,6 +14725,7 @@ citarei
 citaremos
 citaria
 citava
+cite
 citei
 cito
 citocina
@@ -18924,6 +18929,7 @@ coquetismo
 coquinho
 coquinhos
 cor
+cora
 coracao	coração
 coracoes	corações
 coracoide
@@ -37366,6 +37372,7 @@ gaiteiros
 gaivota
 gaivotas
 gajo
+gala
 galactico	galáctico
 galante
 galanteando
@@ -45131,6 +45138,7 @@ localizou
 locao	loção
 locatario	locatário
 locatarios	locatários
+loco
 locomocao	locomoção
 locomovam
 locomove
@@ -46913,6 +46921,7 @@ matata
 matava
 matavam
 matavamos	matávamos
+mate
 matei
 mateiros
 matem
@@ -47176,6 +47185,7 @@ medulares
 medusa
 medusas
 mefloquina
+mega
 megabits
 megabyte
 megafauna
@@ -48060,6 +48070,7 @@ minhas
 minhoca
 minhocao	minhocão
 minhocas
+mini
 miniatura
 miniaturas
 miniaturiza
@@ -48680,6 +48691,7 @@ monitoro
 monitorou
 monja
 monjas
+mono
 monoamina
 monobloco
 monocarril
@@ -50019,6 +50031,7 @@ neocortex
 neodimio	neodímio
 neologismo
 neomicina
+neon
 neonatologia
 neonatologista
 neoprene
@@ -50308,6 +50321,7 @@ nomine
 nonagesimo	nonagésimo
 nonato
 nono
+nora
 noradrenalina
 norberto
 nordeste
@@ -51387,6 +51401,7 @@ oracular
 oraculo	oráculo
 orado
 orais
+oral
 oramos
 orando
 orangotango
@@ -51890,6 +51905,7 @@ ovacionado
 ovacionando
 ovacionar
 ovacionaram
+oval
 ovariano
 ovario	ovário
 ovelha
@@ -54192,6 +54208,7 @@ pernoitaremos
 pernoite
 pernoites
 pernoitou
+pero
 perola	pérola
 perolada
 perolado
@@ -55800,6 +55817,7 @@ posaram
 posaria
 posasse
 posava
+pose
 poseidon
 posfacio	posfácio
 posicao	posição
@@ -58986,6 +59004,7 @@ ramos
 rampa
 rampante
 ramses	ramsés
+rana
 rancagua
 rance
 rancheiro
@@ -63456,6 +63475,7 @@ sementinha
 semeou
 semestral
 semestre
+semi
 semiautomatico	semiautomático
 semicircular
 semicirculares
@@ -64046,6 +64066,7 @@ siliconados
 silicone
 silicones
 silicose
+silo
 silogismo
 siluriano
 silva
@@ -67459,6 +67480,7 @@ toda
 todavia
 todo
 todos
+tofu
 toicinho
 toilete
 tola
@@ -67744,6 +67766,7 @@ torno
 tornou
 tornozeleira
 tornozelo
+toro
 toroidal
 toronado
 toronto
@@ -71709,7 +71732,9 @@ zerada
 zerado
 zerados
 zerar
+zero
 zeros
+zeta
 zezinho
 zibelina
 zibelinas

@@ -1,5 +1,5 @@
-// Service Worker do Wordie — funciona offline (inclusive palavras.txt) e em subpasta do GitHub Pages.
-const CACHE = 'wordie-v1';
+﻿// Service Worker do Wordie — funciona offline (inclusive palavras.txt) e em subpasta do GitHub Pages.
+const CACHE = 'wordie-v3';
 const ASSETS = [
     'index.html',
     'pag2.html',
@@ -61,3 +61,5 @@ self.addEventListener('fetch', (event) => {
         return (await revalidate) || Response.error();
     })());
 });
+
+

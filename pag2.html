@@ -23,6 +23,15 @@
             <button type="button" id="sound-btn" class="hud-icon" aria-label="Alternar som" title="Som">♪</button>
         </header>
 
+        <div id="survival-bar" class="survival-bar hidden">
+            <div class="progress"><div id="progress-fill" class="progress-fill"></div></div>
+            <div class="meta">
+                <span id="streak" class="streak">SEQ ×1</span>
+                <span id="gain" class="gain"></span>
+                <button type="button" id="skip-btn" class="skip">Pular grade</button>
+            </div>
+        </div>
+
         <div id="current" class="current">&nbsp;</div>
 
         <div class="board-wrap">
@@ -36,7 +45,7 @@
 
         <section class="found">
             <div class="found-head">
-                <h2>Palavras</h2>
+                <h2 id="words-title">Palavras</h2>
                 <span id="found-count" class="found-badge">0</span>
             </div>
             <ul id="found-list"></ul>
@@ -45,7 +54,7 @@
 
     <div id="end" class="end hidden">
         <div class="end-card">
-            <span class="brand-tag">FIM DO TEMPO</span>
+            <span class="brand-tag" id="end-tag">FIM DO TEMPO</span>
             <p class="end-score"><span id="end-score">0</span> <small>PTS</small></p>
             <p id="end-summary" class="end-summary"></p>
             <ul id="end-list" class="end-list"></ul>

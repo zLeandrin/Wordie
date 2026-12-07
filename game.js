@@ -5,9 +5,19 @@
 // =====================================================================
 
 const params = new URLSearchParams(location.search);
-const SIZE = [4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4;
-const DURATION = [30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180; // segundos
+const SURVIVAL = params.get('m') === 'surv';
+let SIZE = SURVIVAL ? 4 : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
+const DURATION = SURVIVAL ? 30 : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180); // segundos
 const MIN_LEN = 3;
+
+// ---- Sobrevivência ----
+const SURV_CAP = 90;            // tempo máximo acumulável (s)
+const ROUND_BONUS = 5;          // segundos por rodada completa
+const timeBonus = (len) => (len <= 4 ? 2 : len === 5 ? 4 : len === 6 ? 6 : 10);
+const streakMult = (s) => (s >= 6 ? 2 : s >= 3 ? 1.5 : 1);
+const roundSize = (r) => (r <= 3 ? 4 : r <= 6 ? 5 : 6);          // 4x4 → 5x5 → 6x6
+const roundTarget = (r) => 5 + (roundSize(r) - 4);                // meta de palavras da rodada
+const roundDecay = (r) => Math.max(0.5, 1 - 0.05 * (r - 1));      // bônus encolhe a cada rodada
 
 // 16 dados ajustados para o português (vogais e S/R/N/T frequentes).
 // "QU" ocupa uma face só, como no Boggle original.
@@ -139,8 +149,12 @@ if (!code) {
 }
 
 let board = [];
-const found = new Map(); // palavra -> pontos
+let found = new Map(); // palavras da rodada atual -> pontos
+const allWords = [];   // todas as palavras da partida [palavra, pontos]
 let score = 0;
+let round = 1;
+let streak = 0;
+let roundCount = 0;
 let path = [];
 let rects = [];
 let dragging = false;
@@ -164,6 +178,35 @@ $('code').textContent = SIZE + '×' + SIZE;
 boardEl.style.setProperty('--n', SIZE);
 $('timer').textContent = fmt(DURATION);
 
+const survBar = $('survival-bar');
+if (SURVIVAL) {
+    survBar.classList.remove('hidden');
+    $('code').previousElementSibling.textContent = 'Rodada';
+    $('words-title').textContent = 'Palavras da rodada';
+    $('end-tag').textContent = 'SOBREVIVÊNCIA';
+}
+
+function updateHud() {
+    $('code').textContent = SURVIVAL ? `${round} · ${SIZE}×${SIZE}` : `${SIZE}×${SIZE}`;
+    if (!SURVIVAL) return;
+    const target = roundTarget(round);
+    $('progress-fill').style.width = Math.min(100, (roundCount / target) * 100) + '%';
+    const st = $('streak');
+    const m = streakMult(streak);
+    st.textContent = `SEQ ×${m === 1 ? 1 : String(m).replace('.', ',')}${streak ? ' · ' + streak : ''}`;
+    st.classList.toggle('hot', m === 1.5);
+    st.classList.toggle('fire', m === 2);
+}
+updateHud();
+
+function showGain(text) {
+    const g = $('gain');
+    g.textContent = text;
+    g.classList.remove('show');
+    void g.offsetWidth; // reinicia a animação
+    g.classList.add('show');
+}
+
 if (soundBtn) {
     soundBtn.classList.toggle('muted', muted);
     soundBtn.addEventListener('click', () => {
@@ -175,8 +218,9 @@ if (soundBtn) {
 }
 
 let cells = [];
-function buildBoard() {
-    board = pickBoard();
+function buildBoard(seedCode = code) {
+    board = pickBoard(seedCode);
+    boardEl.style.setProperty('--n', SIZE);
     boardEl.innerHTML = '';
     cells = board.map((letter, i) => {
         const el = document.createElement('div');
@@ -229,21 +273,73 @@ function flash(indices, kind, text) {
 }
 
 // ---------- Submissão ----------
+function fail(p, kind, text) {
+    if (streak) { streak = 0; updateHud(); }  // erro só quebra a sequência (sem perder tempo)
+    flash(p, kind, text);
+}
 function submit(word, p) {
     if (!running || !word) return;
-    if (word.length < MIN_LEN) return flash(p, 'bad', 'muito curta');
-    if (found.has(word)) return flash(p, 'dup', 'já foi!');
-    if (dict && !dict.has(word)) return flash(p, 'bad', word + ' ✗');
+    if (word.length < MIN_LEN) return fail(p, 'bad', 'muito curta');
+    if (found.has(word)) return fail(p, 'dup', 'já foi!');
+    if (dict && !dict.has(word)) return fail(p, 'bad', word + ' ✗');
 
     const pts = points(word);
     found.set(word, pts);
+    allWords.push([word, pts]);
     score += pts;
+    streak++;
+    roundCount++;
     $('score').textContent = score;
     $('found-count').textContent = found.size;
     const li = document.createElement('li');
     li.innerHTML = `${disp(word)}<b>+${pts}</b>`;
     $('found-list').prepend(li);
     flash(p, 'ok', accents.has(word) ? `${disp(word)} ✓ +${pts}` : `${word} +${pts}`);
+
+    if (SURVIVAL) {
+        const gain = Math.round(timeBonus(word.length) * streakMult(streak) * roundDecay(round));
+        addTime(gain);
+        showGain(`+${gain}s`);
+        if (roundCount >= roundTarget(round)) nextRound();
+    }
+    updateHud();
+}
+
+// ---------- Sobrevivência: tempo e rodadas ----------
+function addTime(sec) {
+    endTime = Math.min(endTime + sec * 1000, Date.now() + SURV_CAP * 1000);
+}
+function nextRound(skipped = false) {
+    round++;
+    roundCount = 0;
+    found = new Map();
+    $('found-list').innerHTML = '';
+    $('found-count').textContent = '0';
+    SIZE = roundSize(round);
+    if (!skipped) { addTime(ROUND_BONUS); }
+    path = [];
+    dragging = false;
+    buildBoard(`${code}~${round}`);
+    render();
+    updateHud();
+    const wrap = boardEl.parentElement;
+    wrap.classList.remove('round-change');
+    void wrap.offsetWidth;
+    wrap.classList.add('round-change');
+    sfx.ok();
+    setTimeout(() => {
+        currentEl.className = 'current ok';
+        currentEl.textContent = `RODADA ${round} · ${SIZE}×${SIZE}`;
+        setTimeout(() => { if (!dragging) { currentEl.className = 'current'; currentEl.innerHTML = '&nbsp;'; } }, 1100);
+    }, 480);
+    if (!skipped) showGain(`+${ROUND_BONUS}s rodada!`);
+}
+if (SURVIVAL) {
+    $('skip-btn').addEventListener('click', () => {
+        if (!running) return;
+        streak = 0;      // pular só quebra a sequência
+        nextRound(true);
+    });
 }
 
 // ---------- Arrastar (mouse + toque, via Pointer Events) ----------
@@ -334,9 +430,13 @@ async function loadDictionary() {
     }
 }
 
-const bestKey = `wordie-best-${SIZE}-${DURATION}`;
+const bestKey = SURVIVAL ? 'wordie-best-surv' : `wordie-best-${SIZE}-${DURATION}`;
 function saveBest() {
     const best = Number(localStorage.getItem(bestKey) || 0);
+    if (SURVIVAL) {
+        const bestRound = Number(localStorage.getItem('wordie-best-surv-round') || 0);
+        if (round > bestRound) localStorage.setItem('wordie-best-surv-round', round);
+    }
     if (score > best) { localStorage.setItem(bestKey, score); return { best: score, isNew: best > 0 }; }
     return { best, isNew: false };
 }
@@ -365,8 +465,8 @@ function solve(b = board) {
 }
 
 // ---------- Grade com mínimo garantido ----------
-const MIN_WORDS = { 4: 100, 5: 220, 6: 350 }[SIZE];
-const MIN_LONG = { 4: 25, 5: 80, 6: 130 }[SIZE]; // palavras com 5+ letras
+const minWords = () => ({ 4: 100, 5: 220, 6: 350 }[SIZE]);
+const minLong = () => ({ 4: 25, 5: 80, 6: 130 }[SIZE]); // palavras com 5+ letras
 const MAX_ATTEMPTS = 300;
 function quality(b) {
     const all = solve(b);
@@ -374,10 +474,11 @@ function quality(b) {
     for (const w of all) if (w.length >= 5) long++;
     return { n: all.size, long };
 }
-function pickBoard() {
+function pickBoard(seedCode = code) {
     let best = null, bestScore = -1;
+    const MIN_WORDS = minWords(), MIN_LONG = minLong();
     for (let a = 0; a < MAX_ATTEMPTS; a++) {
-        const b = generateBoard(code, a);
+        const b = generateBoard(seedCode, a);
         if (!dict) return b;
         const q = quality(b);
         if (q.n >= MIN_WORDS && q.long >= MIN_LONG) return b;
@@ -397,7 +498,7 @@ function finish() {
 
     const list = $('end-list');
     list.innerHTML = '';
-    [...found.entries()]
+    [...allWords]
         .sort((a, b) => b[0].length - a[0].length || a[0].localeCompare(b[0]))
         .forEach(([w, p]) => {
             const li = document.createElement('li');
@@ -405,10 +506,15 @@ function finish() {
             list.appendChild(li);
         });
 
-    let summary = `${found.size} palavra${found.size === 1 ? '' : 's'}`;
-    if (dict) {
+    let summary = `${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
+    if (SURVIVAL) {
+        summary = `Rodada ${round} · ${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
+    } else if (dict) {
         const all = solve();
         summary = `Você achou ${found.size} de ${all.size} possíveis`;
+    }
+    if (dict) {
+        const all = solve();
         const missed = [...all].filter((w) => !found.has(w)).sort((a, b) => b.length - a.length).slice(0, 12);
         if (missed.length) {
             $('end-missed').innerHTML = missed.map((w) => `<li>${disp(w)}</li>`).join('');
@@ -423,23 +529,28 @@ function finish() {
 
 $('share-btn').addEventListener('click', async () => {
     const url = location.origin + location.pathname + '?c=' + code + '&s=' + SIZE + '&t=' + DURATION;
-    const longest = [...found.keys()].sort((a, b) => b.length - a.length)[0];
-    const text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
-        (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
+    const longest = allWords.map((x) => x[0]).sort((a, b) => b.length - a.length)[0];
+    const text = SURVIVAL
+        ? `Wordie Sobrevivência\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${location.origin + location.pathname.replace('pag2.html', '')}`
+        : `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
     try {
         if (navigator.share) await navigator.share({ text });
         else { await navigator.clipboard.writeText(text); $('share-btn').textContent = 'Copiado! ✓'; }
     } catch { /* usuário cancelou */ }
 });
 
-$('again-btn').addEventListener('click', () => { location.href = 'pag2.html?s=' + SIZE + '&t=' + DURATION; });
+$('again-btn').addEventListener('click', () => {
+    location.href = 'pag2.html?' + (SURVIVAL ? 'm=surv' : 's=' + SIZE + '&t=' + DURATION);
+});
 
 // ---------- Start ----------
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 loadDictionary().then(() => {
-    buildBoard();
+    buildBoard(SURVIVAL ? `${code}~1` : code);
     endTime = Date.now() + DURATION * 1000;
     tick();
 });

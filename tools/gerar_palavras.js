@@ -105,3 +105,5 @@ const out = [...final].filter(accepted).sort().map((w) => {
 fs.writeFileSync(path.join(__dirname, '..', 'palavras.txt'), out.join('\n'));
 console.log(`verbos: ${verbs} | palavras: ${out.length} | com acento: ${out.filter((x) => x.includes('\t')).length}`);
 
+
+

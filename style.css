@@ -610,3 +610,101 @@ dialog b {
     gap: 8px;
     margin-top: 4px;
 }
+
+/* ---------- Modo Sobrevivência ---------- */
+.mode-desc {
+    width: 100%;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--muted);
+    border-left: 3px solid var(--cyan);
+    padding: 2px 0 2px 10px;
+}
+.opt-mode legend { width: 58px; }
+.opt-mode span { font-size: 0.82rem; }
+
+.survival-bar {
+    width: 100%;
+    max-width: 412px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.progress {
+    height: 6px;
+    background: rgba(15, 33, 71, 0.9);
+    border: 1px solid var(--line);
+    transform: skewX(-20deg);
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px rgba(0, 216, 255, 0.7);
+    transition: width 0.25s ease;
+}
+.meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    gap: 8px;
+}
+.streak {
+    justify-self: start;
+    padding: 3px 9px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    background: rgba(15, 33, 71, 0.8);
+    border-left: 3px solid var(--muted);
+    transform: skewX(-8deg);
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.streak.hot {
+    color: var(--bg);
+    background: var(--dup);
+    border-left-color: #fff;
+}
+.streak.fire {
+    color: #fff;
+    background: var(--bad);
+    border-left-color: #fff;
+}
+.gain {
+    justify-self: center;
+    font-size: 1.05rem;
+    font-weight: 900;
+    font-style: italic;
+    color: var(--ok);
+    min-height: 1.3rem;
+    opacity: 0;
+}
+.gain.show { animation: gain-pop 0.9s ease-out; }
+@keyframes gain-pop {
+    0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+    18% { opacity: 1; transform: translateY(0) scale(1.15); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-6px); }
+}
+.skip {
+    justify-self: end;
+    padding: 5px 10px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid rgba(111, 144, 196, 0.3);
+    border-radius: 2px;
+    cursor: pointer;
+    transform: skewX(-8deg);
+}
+.skip:hover { color: var(--text); border-color: var(--cyan); }
+.board-wrap.round-change { animation: round-flash 0.5s ease-out; }
+@keyframes round-flash {
+    0% { box-shadow: 0 0 0 0 rgba(0, 216, 255, 0.9), 6px 6px 0 rgba(19, 94, 242, 0.45); }
+    100% { box-shadow: 0 0 0 22px rgba(0, 216, 255, 0), 6px 6px 0 rgba(19, 94, 242, 0.45); }
+}

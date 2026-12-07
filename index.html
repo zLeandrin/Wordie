@@ -22,13 +22,19 @@
         </div>
 
         <form id="start-form" class="menu-form">
-            <fieldset class="opt">
+            <fieldset class="opt opt-mode">
+                <legend>Modo</legend>
+                <label><input type="radio" name="m" value="c" checked><span>Clássico</span></label>
+                <label><input type="radio" name="m" value="surv"><span>Sobrevivência</span></label>
+            </fieldset>
+            <p class="mode-desc hidden" id="surv-desc">Comece com 30s. Cada palavra rende tempo extra e a grade cresce a cada rodada. Erro só quebra a sequência.</p>
+            <fieldset class="opt" id="opt-grid">
                 <legend>Grade</legend>
                 <label><input type="radio" name="s" value="4" checked><span>4×4</span></label>
                 <label><input type="radio" name="s" value="5"><span>5×5</span></label>
                 <label><input type="radio" name="s" value="6"><span>6×6</span></label>
             </fieldset>
-            <fieldset class="opt">
+            <fieldset class="opt" id="opt-time">
                 <legend>Tempo</legend>
                 <label><input type="radio" name="t" value="30"><span>30s</span></label>
                 <label><input type="radio" name="t" value="60"><span>1 min</span></label>
@@ -54,6 +60,7 @@
                 <li>Cada peça só pode ser usada uma vez por palavra. Voltar para a peça anterior desfaz o último passo.</li>
                 <li>Mínimo de <b>3 letras</b>. Plurais e verbos conjugados valem; acentos e ç aparecem automaticamente (ACO → AÇO).</li>
                 <li><b>Pontos:</b> 3–4 letras = 1 · 5 = 2 · 6 = 3 · 7 = 5 · 8+ = 11</li>
+                <li><b>Sobrevivência:</b> comece com 30s. Cada palavra dá tempo (3–4 letras +2s, 5 +4s, 6 +6s, 7+ +10s). Acertos seguidos multiplicam o bônus (3 seguidos ×1,5; 6 seguidos ×2). Palavra inválida ou repetida só quebra a sequência. Ao completar a meta da rodada a grade muda e cresce: 4×4, depois 5×5, depois 6×6.</li>
             </ul>
             <form method="dialog"><button class="btn primary">Entendi</button></form>
         </div>
@@ -61,18 +68,31 @@
 
     <script>
         const form = document.getElementById('start-form');
+        const isSurv = () => new FormData(form).get('m') === 'surv';
         const opts = () => {
             const f = new FormData(form);
-            return 's=' + f.get('s') + '&t=' + f.get('t');
+            return isSurv() ? 'm=surv' : 's=' + f.get('s') + '&t=' + f.get('t');
         };
         const bestEl = document.getElementById('best');
         const showBest = () => {
             const f = new FormData(form);
+            if (isSurv()) {
+                const b = localStorage.getItem('wordie-best-surv');
+                const r = localStorage.getItem('wordie-best-surv-round');
+                bestEl.textContent = b ? 'RECORDE // ' + b + ' PTS · RODADA ' + (r || 1) : '';
+                return;
+            }
             const b = localStorage.getItem(`wordie-best-${f.get('s')}-${f.get('t')}`);
             bestEl.textContent = b ? 'RECORDE // ' + b + ' PTS' : '';
         };
-        form.addEventListener('change', showBest);
-        showBest();
+        const syncMode = () => {
+            const surv = isSurv();
+            ['opt-grid', 'opt-time', 'daily-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', surv));
+            document.getElementById('surv-desc').classList.toggle('hidden', !surv);
+            showBest();
+        };
+        form.addEventListener('change', syncMode);
+        syncMode();
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             location.href = 'pag2.html?' + opts();

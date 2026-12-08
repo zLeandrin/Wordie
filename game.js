@@ -1,26 +1,34 @@
 ﻿// =====================================================================
 //  Wordie — jogo solo estilo Boggle (visual minimalista inspirado em P3)
-//  - Grades 4x4, 5x5 e 6x6 com mínimo garantido de palavras
-//  - Seleção por arraste (dedo ou mouse) com trilha vetorial
+//  - Modos: Clássico, Sobrevivência, Corrente (Word Chain) e Eclipse (Tártaro)
+//  - Duelo Fantasma assíncrono via parâmetro ?g= na URL
 // =====================================================================
 
 const params = new URLSearchParams(location.search);
-const SURVIVAL = params.get('m') === 'surv';
-let SIZE = SURVIVAL ? 4 : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
-const DURATION = SURVIVAL ? 30 : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180); // segundos
+const Duel = typeof WordieDuel !== 'undefined' ? WordieDuel : null;
+const MODE = ['surv', 'chain', 'eclipse'].includes(params.get('m')) ? params.get('m') : 'classic';
+const SURVIVAL = MODE === 'surv';
+const CHAIN = MODE === 'chain';
+const ECLIPSE = MODE === 'eclipse';
+const ghost = (!SURVIVAL && !ECLIPSE && Duel) ? Duel.decodeGhost(params.get('g')) : null;
+
+let SIZE = SURVIVAL ? 4 : (CHAIN || ECLIPSE) ? 5 : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
+const DURATION = SURVIVAL ? 30 : CHAIN ? 90 : ECLIPSE ? 0 : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180);
 const MIN_LEN = 3;
 
 // ---- Sobrevivência ----
-const SURV_CAP = 90;            // tempo máximo acumulável (s)
-const ROUND_BONUS = 5;          // segundos por rodada completa
+const SURV_CAP = 90;
+const ROUND_BONUS = 5;
 const timeBonus = (len) => (len <= 4 ? 2 : len === 5 ? 4 : len === 6 ? 6 : 10);
 const streakMult = (s) => (s >= 6 ? 2 : s >= 3 ? 1.5 : 1);
-const roundSize = (r) => (r <= 3 ? 4 : r <= 6 ? 5 : 6);          // 4x4 → 5x5 → 6x6
-const roundTarget = (r) => 5 + (roundSize(r) - 4);                // meta de palavras da rodada
-const roundDecay = (r) => Math.max(0.5, 1 - 0.05 * (r - 1));      // bônus encolhe a cada rodada
+const roundSize = (r) => (r <= 3 ? 4 : r <= 6 ? 5 : 6);
+const roundTarget = (r) => 5 + (roundSize(r) - 4);
+const roundDecay = (r) => Math.max(0.5, 1 - 0.05 * (r - 1));
+
+// ---- Corrente ----
+const CHAIN_MAX_JUMPS = 5;
 
 // 16 dados ajustados para o português (vogais e S/R/N/T frequentes).
-// "QU" ocupa uma face só, como no Boggle original.
 const d = (s) => s.split('');
 const DICE = [
     d('AEIOUA'), d('AEOSRM'), d('EAINTS'), d('OARSLE'),
@@ -55,28 +63,29 @@ function randomCode() {
     return s;
 }
 
-// Letras com peso (grades maiores). Peso ~ frequência no português, vogais ligeiramente reforçadas.
 const WEIGHTS = {
     A: 14, E: 12, O: 10, S: 7, R: 6, I: 7, N: 5, D: 5, M: 4, U: 4, T: 5, C: 4, L: 3,
     P: 3, V: 2, G: 1.5, H: 1, F: 1, B: 1.5, Q: 0, Z: 0.5, J: 0.5, X: 0.3, QU: 0.8,
 };
+const WEIGHT_KEYS = Object.keys(WEIGHTS);
+const WEIGHT_TOTAL = WEIGHT_KEYS.reduce((s, k) => s + WEIGHTS[k], 0);
 const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
+const VOWEL_LIST = ['A', 'E', 'O', 'I', 'U'];
+
+function pickWeightedLetter(rng) {
+    let r = rng() * WEIGHT_TOTAL;
+    for (const k of WEIGHT_KEYS) { r -= WEIGHTS[k]; if (r <= 0) return k; }
+    return 'A';
+}
 function generateWeighted(rng, n) {
-    const keys = Object.keys(WEIGHTS);
-    const total = keys.reduce((s, k) => s + WEIGHTS[k], 0);
-    const pick = () => {
-        let r = rng() * total;
-        for (const k of keys) { r -= WEIGHTS[k]; if (r <= 0) return k; }
-        return 'A';
-    };
-    for (;;) { // garante proporção razoável de vogais (35–50%)
-        const b = Array.from({ length: n }, pick);
+    for (;;) {
+        const b = Array.from({ length: n }, () => pickWeightedLetter(rng));
         const v = b.filter((l) => VOWELS.has(l)).length / n;
         if (v >= 0.35 && v <= 0.5) return b;
     }
 }
-function generateBoard(code, attempt = 0) {
-    const rng = mulberry32(hashString(code + (SIZE === 4 ? '' : '#' + SIZE) + (attempt ? '@' + attempt : '')));
+function generateBoard(seedCode, attempt = 0) {
+    const rng = mulberry32(hashString(seedCode + (SIZE === 4 ? '' : '#' + SIZE) + (attempt ? '@' + attempt : '')));
     if (SIZE !== 4) return generateWeighted(rng, SIZE * SIZE);
     const dice = DICE.map((x) => x.slice());
     for (let i = dice.length - 1; i > 0; i--) {
@@ -109,7 +118,7 @@ function neighbors(i) {
     return out;
 }
 
-// ---------- Áudio minimalista (Web Audio API, sem arquivos externos) ----------
+// ---------- Áudio minimalista (Web Audio API) ----------
 let audioCtx = null;
 let muted = localStorage.getItem('wordie-mute') === '1';
 function tone(freq, dur = 0.05, type = 'triangle', gain = 0.05, delay = 0) {
@@ -137,6 +146,7 @@ const sfx = {
     step: (n) => tone(480 + Math.min(n, 10) * 55, 0.045, 'triangle', 0.045),
     undo: () => tone(390, 0.04, 'sine', 0.04),
     ok: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.13, 'triangle', 0.06, 0.055); },
+    purify: () => { tone(587, 0.08, 'triangle', 0.06); tone(880, 0.10, 'triangle', 0.06, 0.05); tone(1174, 0.16, 'sine', 0.06, 0.11); },
     bad: () => tone(195, 0.09, 'sawtooth', 0.03),
 };
 
@@ -149,21 +159,29 @@ if (!code) {
 }
 
 let board = [];
-let found = new Map(); // palavras da rodada atual -> pontos
-const allWords = [];   // todas as palavras da partida [palavra, pontos]
+let found = new Map();
+const allWords = [];
+const duelMarks = [];     // [[secElapsed, score], ...] para gerar Duelo Fantasma
 let score = 0;
-let round = 1;
+let round = 1;            // Sobrevivência: rodada | Eclipse: turno
 let streak = 0;
 let roundCount = 0;
+let chainAnchor = null;   // Corrente: índice da última célula usada
+let jumps = 3;            // Corrente: cargas de salto
+let jumpArmed = false;
+let shadows = new Set();  // Eclipse: índices de peças Sombra corrompidas
+let purifiedTotal = 0;
+const eclipseRng = mulberry32(hashString(code + '#eclipse-drop'));
+
 let path = [];
 let rects = [];
 let dragging = false;
 let running = true;
 let endTime = Infinity;
-let dict = null;         // Set de palavras normalizadas
-let accents = new Map(); // palavra sem acento -> forma acentuada (ACO -> AÇO)
+let dict = null;
+let accents = new Map();
 const disp = (w) => (accents.get(w) || w);
-let dictSorted = null;   // array ordenado (para busca de prefixo no solver)
+let dictSorted = null;
 
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -176,36 +194,87 @@ function fmt(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(
 
 $('code').textContent = SIZE + '×' + SIZE;
 boardEl.style.setProperty('--n', SIZE);
-$('timer').textContent = fmt(DURATION);
+$('timer').textContent = ECLIPSE ? '0' : fmt(DURATION);
 
-const survBar = $('survival-bar');
 if (SURVIVAL) {
-    survBar.classList.remove('hidden');
-    $('code').previousElementSibling.textContent = 'Rodada';
+    $('survival-bar').classList.remove('hidden');
+    $('hud-left-label').textContent = 'Rodada';
     $('words-title').textContent = 'Palavras da rodada';
     $('end-tag').textContent = 'SOBREVIVÊNCIA';
+} else if (CHAIN) {
+    $('chain-bar').classList.remove('hidden');
+    $('hud-left-label').textContent = 'Corrente';
+    $('end-tag').textContent = 'CORRENTE';
+} else if (ECLIPSE) {
+    $('eclipse-bar').classList.remove('hidden');
+    $('hud-left-label').textContent = 'Turno';
+    $('hud-mid-label').textContent = 'Sombras';
+    $('end-tag').textContent = 'ECLIPSE // TÁRTARO';
+}
+if (ghost) {
+    $('duel-bar').classList.remove('hidden');
+    $('end-tag').textContent = 'DUELO FANTASMA';
+}
+
+function showGainEl(id, text) {
+    const g = $(id);
+    if (!g) return;
+    g.textContent = text;
+    g.classList.remove('show');
+    void g.offsetWidth;
+    g.classList.add('show');
+}
+const showGain = (text) => showGainEl('gain', text);
+
+function updateDuelBar() {
+    if (!ghost || !Duel) return;
+    const elapsed = endTime === Infinity ? 0 : Math.max(0, DURATION - Math.ceil((endTime - Date.now()) / 1000));
+    const gPts = running ? Duel.ghostScoreAt(ghost, elapsed) : ghost.score;
+    $('duel-me').textContent = score;
+    $('duel-ghost').textContent = gPts;
+    const max = Math.max(score, gPts, ghost.score, 10);
+    $('duel-fill-me').style.width = Math.min(100, (score / max) * 100) + '%';
+    $('duel-fill-ghost').style.width = Math.min(100, (gPts / max) * 100) + '%';
 }
 
 function updateHud() {
-    $('code').textContent = SURVIVAL ? `${round} · ${SIZE}×${SIZE}` : `${SIZE}×${SIZE}`;
-    if (!SURVIVAL) return;
-    const target = roundTarget(round);
-    $('progress-fill').style.width = Math.min(100, (roundCount / target) * 100) + '%';
-    const st = $('streak');
-    const m = streakMult(streak);
-    st.textContent = `SEQ ×${m === 1 ? 1 : String(m).replace('.', ',')}${streak ? ' · ' + streak : ''}`;
-    st.classList.toggle('hot', m === 1.5);
-    st.classList.toggle('fire', m === 2);
+    if (SURVIVAL) {
+        $('code').textContent = `${round} · ${SIZE}×${SIZE}`;
+        const target = roundTarget(round);
+        $('progress-fill').style.width = Math.min(100, (roundCount / target) * 100) + '%';
+        const st = $('streak');
+        const m = streakMult(streak);
+        st.textContent = `SEQ ×${m === 1 ? 1 : String(m).replace('.', ',')}${streak ? ' · ' + streak : ''}`;
+        st.classList.toggle('hot', m === 1.5);
+        st.classList.toggle('fire', m === 2);
+    } else if (CHAIN) {
+        $('code').textContent = `${SIZE}×${SIZE}`;
+        $('chain-info').textContent = `CORRENTE ${allWords.length}`;
+        const jb = $('jump-btn');
+        if (jb) {
+            jb.textContent = jumpArmed ? `Salto ativo (${jumps})` : `Salto (${jumps})`;
+            jb.classList.toggle('armed', jumpArmed);
+            jb.disabled = jumps === 0 && !jumpArmed;
+        }
+    } else if (ECLIPSE) {
+        $('code').textContent = String(round);
+        const t = $('timer');
+        t.textContent = String(shadows.size);
+        const hasDanger = [...shadows].some((idx) => Math.floor(idx / SIZE) === SIZE - 1);
+        t.classList.toggle('warning', hasDanger);
+        const info = $('eclipse-info');
+        if (info) info.textContent = `PURIFICADAS ${purifiedTotal}`;
+        const alert = $('eclipse-alert');
+        if (alert) {
+            alert.textContent = hasDanger ? '⚠ SOMBRA NA BASE!' : 'TOPO → BASE';
+            alert.classList.toggle('danger', hasDanger);
+        }
+    } else {
+        $('code').textContent = `${SIZE}×${SIZE}`;
+    }
+    updateDuelBar();
 }
 updateHud();
-
-function showGain(text) {
-    const g = $('gain');
-    g.textContent = text;
-    g.classList.remove('show');
-    void g.offsetWidth; // reinicia a animação
-    g.classList.add('show');
-}
 
 if (soundBtn) {
     soundBtn.classList.toggle('muted', muted);
@@ -217,20 +286,44 @@ if (soundBtn) {
     });
 }
 
+if (CHAIN && $('jump-btn')) {
+    $('jump-btn').addEventListener('click', () => {
+        if (!running || (jumps <= 0 && !jumpArmed)) return;
+        jumpArmed = !jumpArmed;
+        sfx.step(jumpArmed ? 4 : 1);
+        updateHud();
+        render();
+    });
+}
+
 let cells = [];
-function buildBoard(seedCode = code) {
-    board = pickBoard(seedCode);
+function renderBoardDom(dropped = null) {
     boardEl.style.setProperty('--n', SIZE);
     boardEl.innerHTML = '';
     cells = board.map((letter, i) => {
         const el = document.createElement('div');
-        el.className = 'cell' + (letter === 'QU' ? ' qu' : '');
-        el.style.setProperty('--i', i);
+        const isSh = ECLIPSE && shadows.has(i);
+        const isDanger = isSh && Math.floor(i / SIZE) === SIZE - 1;
+        el.className = 'cell'
+            + (letter === 'QU' ? ' qu' : '')
+            + (isSh ? ' shadow' : '')
+            + (isDanger ? ' danger' : '')
+            + (dropped && dropped.has(i) ? ' drop' : '');
+        el.style.setProperty('--i', dropped ? 0 : i);
         el.textContent = letter === 'QU' ? 'Qu' : letter;
         el.dataset.i = i;
         boardEl.appendChild(el);
         return el;
     });
+}
+
+function buildBoard(seedCode = code) {
+    board = pickBoard(seedCode);
+    if (ECLIPSE) {
+        shadows = new Set();
+        spawnShadow();
+    }
+    renderBoardDom();
 }
 
 const wordFromPath = (p) => p.map((i) => board[i]).join('');
@@ -254,6 +347,7 @@ function render() {
     cells.forEach((c, i) => {
         c.classList.toggle('sel', path.includes(i));
         c.classList.toggle('head', i === head);
+        if (CHAIN) c.classList.toggle('anchor', i === chainAnchor && !jumpArmed);
     });
     updateTrail();
     currentEl.className = 'current';
@@ -261,46 +355,175 @@ function render() {
 }
 
 function flash(indices, kind, text) {
-    indices.forEach((i) => cells[i].classList.add(kind));
+    indices.forEach((i) => cells[i] && cells[i].classList.add(kind));
     currentEl.className = 'current ' + kind;
     currentEl.textContent = text;
     if (kind === 'ok') sfx.ok(); else sfx.bad();
     if (navigator.vibrate && kind !== 'ok') navigator.vibrate(35);
     setTimeout(() => {
-        indices.forEach((i) => cells[i].classList.remove(kind));
+        indices.forEach((i) => cells[i] && cells[i].classList.remove(kind));
         if (!dragging) { currentEl.className = 'current'; currentEl.innerHTML = '&nbsp;'; }
     }, 450);
 }
 
+// ---------- Eclipse / Tártaro: gravidade e Sombras ----------
+function pickEclipseLetter() {
+    const vowelRatio = board.filter((l) => VOWELS.has(l)).length / (SIZE * SIZE);
+    if (vowelRatio < 0.36 && eclipseRng() < 0.65) {
+        return VOWEL_LIST[Math.floor(eclipseRng() * VOWEL_LIST.length)];
+    }
+    return pickWeightedLetter(eclipseRng);
+}
+
+function spawnShadow() {
+    const topFree = [];
+    for (let c = 0; c < SIZE; c++) if (!shadows.has(c)) topFree.push(c);
+    if (!topFree.length) return;
+    shadows.add(topFree[Math.floor(eclipseRng() * topFree.length)]);
+}
+
+function applyEclipseTurn(p, word) {
+    let directHits = 0;
+    for (const idx of p) {
+        if (shadows.has(idx)) { shadows.delete(idx); directHits++; }
+    }
+    // Palavras de 6+ letras purificam Sombras vizinhas
+    let areaHits = 0;
+    if (word.length >= 6) {
+        for (const idx of p) {
+            for (const n of neighbors(idx)) {
+                if (shadows.has(n)) { shadows.delete(n); areaHits++; }
+            }
+        }
+    }
+    const bonus = directHits * 2 + areaHits * 3;
+    if (directHits + areaHits > 0) {
+        purifiedTotal += directHits + areaHits;
+        score += bonus;
+        $('score').textContent = score;
+        if (areaHits > 0) {
+            sfx.purify();
+            showGainEl('eclipse-gain', `PURIFICAÇÃO +${bonus}!`);
+        } else {
+            showGainEl('eclipse-gain', `+${bonus} sombra!`);
+        }
+    }
+
+    // Se alguma Sombra que já estava na base sobreviveu ao turno → fim de jogo!
+    const breached = [...shadows].some((idx) => Math.floor(idx / SIZE) === SIZE - 1);
+    if (breached) {
+        updateHud();
+        return finish('ECLIPSE // A SOMBRA ROMPEU A BASE');
+    }
+
+    // Gravidade: remove células usadas, cai o resto, novas letras entram no topo
+    const removed = new Set(p);
+    const nextBoard = new Array(SIZE * SIZE);
+    const nextShadows = new Set();
+    const dropped = new Set();
+    const fellShadows = new Set();
+
+    for (let c = 0; c < SIZE; c++) {
+        const survivors = [];
+        for (let r = SIZE - 1; r >= 0; r--) {
+            const idx = r * SIZE + c;
+            if (!removed.has(idx)) survivors.push({ letter: board[idx], shadow: shadows.has(idx), oldR: r });
+        }
+        let writeR = SIZE - 1;
+        for (const item of survivors) {
+            const dst = writeR * SIZE + c;
+            nextBoard[dst] = item.letter;
+            if (writeR > item.oldR) {
+                dropped.add(dst);
+                if (item.shadow) fellShadows.add(dst);
+            }
+            if (item.shadow) nextShadows.add(dst);
+            writeR--;
+        }
+        while (writeR >= 0) {
+            const dst = writeR * SIZE + c;
+            nextBoard[dst] = pickEclipseLetter();
+            dropped.add(dst);
+            writeR--;
+        }
+    }
+
+    board = nextBoard;
+    shadows = nextShadows;
+
+    // Sombras que não caíram pela gravidade avançam 1 linha para baixo
+    for (let r = SIZE - 2; r >= 0; r--) {
+        for (let c = 0; c < SIZE; c++) {
+            const idx = r * SIZE + c;
+            const below = (r + 1) * SIZE + c;
+            if (shadows.has(idx) && !fellShadows.has(idx) && !shadows.has(below)) {
+                shadows.delete(idx);
+                shadows.add(below);
+            }
+        }
+    }
+
+    round++;
+    if (round % 2 === 0 || round >= 12) spawnShadow();
+
+    // Proteção rara: se a grade ficar sem nenhuma palavra possível, renova letras não-sombra
+    if (dict && solve().size === 0) {
+        for (let i = 0; i < board.length; i++) if (!shadows.has(i)) board[i] = pickEclipseLetter();
+    }
+
+    renderBoardDom(dropped);
+    render();
+    updateHud();
+}
+
 // ---------- Submissão ----------
 function fail(p, kind, text) {
-    if (streak) { streak = 0; updateHud(); }  // erro só quebra a sequência (sem perder tempo)
+    if (streak) { streak = 0; updateHud(); }
     flash(p, kind, text);
 }
 function submit(word, p) {
     if (!running || !word) return;
     if (word.length < MIN_LEN) return fail(p, 'bad', 'muito curta');
-    if (found.has(word)) return fail(p, 'dup', 'já foi!');
+    if (!ECLIPSE && found.has(word)) return fail(p, 'dup', 'já foi!');
     if (dict && !dict.has(word)) return fail(p, 'bad', word + ' ✗');
 
     const pts = points(word);
-    found.set(word, pts);
+    if (!ECLIPSE) found.set(word, pts);
     allWords.push([word, pts]);
     score += pts;
     streak++;
     roundCount++;
     $('score').textContent = score;
-    $('found-count').textContent = found.size;
+    $('found-count').textContent = ECLIPSE ? allWords.length : found.size;
     const li = document.createElement('li');
     li.innerHTML = `${disp(word)}<b>+${pts}</b>`;
     $('found-list').prepend(li);
     flash(p, 'ok', accents.has(word) ? `${disp(word)} ✓ +${pts}` : `${word} +${pts}`);
+
+    if (!SURVIVAL && !ECLIPSE && endTime !== Infinity) {
+        const elapsed = Math.max(0, DURATION - Math.ceil((endTime - Date.now()) / 1000));
+        duelMarks.push([elapsed, score]);
+    }
 
     if (SURVIVAL) {
         const gain = Math.round(timeBonus(word.length) * streakMult(streak) * roundDecay(round));
         addTime(gain);
         showGain(`+${gain}s`);
         if (roundCount >= roundTarget(round)) nextRound();
+    } else if (CHAIN) {
+        if (jumpArmed && chainAnchor !== null && p[0] !== chainAnchor) {
+            jumps = Math.max(0, jumps - 1);
+        }
+        jumpArmed = false;
+        chainAnchor = p[p.length - 1];
+        if (word.length >= 6 && jumps < CHAIN_MAX_JUMPS) {
+            jumps++;
+            showGainEl('chain-gain', '+1 salto!');
+        }
+        render();
+    } else if (ECLIPSE) {
+        applyEclipseTurn(p, word);
+        return;
     }
     updateHud();
 }
@@ -316,7 +539,7 @@ function nextRound(skipped = false) {
     $('found-list').innerHTML = '';
     $('found-count').textContent = '0';
     SIZE = roundSize(round);
-    if (!skipped) { addTime(ROUND_BONUS); }
+    if (!skipped) addTime(ROUND_BONUS);
     path = [];
     dragging = false;
     buildBoard(`${code}~${round}`);
@@ -337,14 +560,13 @@ function nextRound(skipped = false) {
 if (SURVIVAL) {
     $('skip-btn').addEventListener('click', () => {
         if (!running) return;
-        streak = 0;      // pular só quebra a sequência
+        streak = 0;
         nextRound(true);
     });
 }
 
 // ---------- Arrastar (mouse + toque, via Pointer Events) ----------
 function hitCell(x, y, radiusFactor = 0.40) {
-    // Raio menor durante o movimento facilita diagonais sem esbarrar nos vizinhos.
     for (let i = 0; i < rects.length; i++) {
         const r = rects[i];
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -359,6 +581,10 @@ boardEl.addEventListener('pointerdown', (e) => {
     rects = cells.map((c) => c.getBoundingClientRect());
     const i = hitCell(e.clientX, e.clientY, 0.48);
     if (i === null) return;
+    if (CHAIN && chainAnchor !== null && !jumpArmed && i !== chainAnchor) {
+        flash([chainAnchor], 'dup', 'comece na âncora!');
+        return;
+    }
     e.preventDefault();
     boardEl.setPointerCapture(e.pointerId);
     dragging = true;
@@ -398,10 +624,12 @@ boardEl.addEventListener('pointercancel', endDrag);
 
 // ---------- Timer ----------
 function tick() {
+    if (ECLIPSE) return;
     const left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
     const t = $('timer');
     t.textContent = fmt(left);
     t.classList.toggle('warning', left <= 10);
+    updateDuelBar();
     if (left === 0) return finish();
     setTimeout(tick, 250);
 }
@@ -430,12 +658,19 @@ async function loadDictionary() {
     }
 }
 
-const bestKey = SURVIVAL ? 'wordie-best-surv' : `wordie-best-${SIZE}-${DURATION}`;
+const bestKey = SURVIVAL ? 'wordie-best-surv'
+    : CHAIN ? 'wordie-best-chain'
+    : ECLIPSE ? 'wordie-best-eclipse'
+    : `wordie-best-${SIZE}-${DURATION}`;
+
 function saveBest() {
     const best = Number(localStorage.getItem(bestKey) || 0);
     if (SURVIVAL) {
         const bestRound = Number(localStorage.getItem('wordie-best-surv-round') || 0);
         if (round > bestRound) localStorage.setItem('wordie-best-surv-round', round);
+    } else if (ECLIPSE) {
+        const bestTurn = Number(localStorage.getItem('wordie-best-eclipse-turn') || 0);
+        if (round > bestTurn) localStorage.setItem('wordie-best-eclipse-turn', round);
     }
     if (score > best) { localStorage.setItem(bestKey, score); return { best: score, isNew: best > 0 }; }
     return { best, isNew: false };
@@ -466,7 +701,7 @@ function solve(b = board) {
 
 // ---------- Grade com mínimo garantido ----------
 const minWords = () => ({ 4: 100, 5: 220, 6: 350 }[SIZE]);
-const minLong = () => ({ 4: 25, 5: 80, 6: 130 }[SIZE]); // palavras com 5+ letras
+const minLong = () => ({ 4: 25, 5: 80, 6: 130 }[SIZE]);
 const MAX_ATTEMPTS = 300;
 function quality(b) {
     const all = solve(b);
@@ -489,31 +724,58 @@ function pickBoard(seedCode = code) {
 }
 
 // ---------- Fim de jogo ----------
-function finish() {
+function renderDuelSummary() {
+    if (!ghost || !Duel) return;
+    const box = $('duel-result');
+    const cmp = Duel.compareWords(allWords.map((x) => x[0]), ghost.words, points);
+    const verdict = score > ghost.score ? 'VITÓRIA' : score < ghost.score ? 'DERROTA' : 'EMPATE';
+    const cls = score > ghost.score ? 'win' : score < ghost.score ? 'loss' : 'draw';
+    const chips = (arr) => arr.length ? arr.slice(0, 14).map((w) => `<li>${disp(w)}</li>`).join('') : '<li class="empty">—</li>';
+    box.innerHTML = `
+        <div class="duel-verdict ${cls}">${verdict} · VOCÊ ${score} × ${ghost.score} FANTASMA</div>
+        <p class="duel-boggle">Exclusivas (Boggle de mesa): <b>${cmp.mineUniquePts}</b> × <b>${cmp.ghostUniquePts}</b> pts</p>
+        <div class="duel-cols">
+            <div><h4>Só você (${cmp.mineOnly.length})</h4><ul class="end-list duel-mine">${chips(cmp.mineOnly)}</ul></div>
+            <div><h4>Em comum (${cmp.common.length})</h4><ul class="end-list duel-common">${chips(cmp.common)}</ul></div>
+            <div><h4>Só Fantasma (${cmp.ghostOnly.length})</h4><ul class="end-list duel-ghost">${chips(cmp.ghostOnly)}</ul></div>
+        </div>`;
+    box.classList.remove('hidden');
+}
+
+function finish(customTag) {
     running = false;
     dragging = false;
     path = [];
     render();
+    updateDuelBar();
+    if (customTag && $('end-tag')) $('end-tag').textContent = customTag;
     $('end-score').textContent = score;
 
     const list = $('end-list');
     list.innerHTML = '';
-    [...allWords]
-        .sort((a, b) => b[0].length - a[0].length || a[0].localeCompare(b[0]))
-        .forEach(([w, p]) => {
-            const li = document.createElement('li');
-            li.innerHTML = `${disp(w)}<b>${p}</b>`;
-            list.appendChild(li);
-        });
+    if (!ghost) {
+        [...allWords]
+            .sort((a, b) => b[0].length - a[0].length || a[0].localeCompare(b[0]))
+            .forEach(([w, p]) => {
+                const li = document.createElement('li');
+                li.innerHTML = `${disp(w)}<b>${p}</b>`;
+                list.appendChild(li);
+            });
+    }
 
     let summary = `${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
     if (SURVIVAL) {
         summary = `Rodada ${round} · ${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
+    } else if (ECLIPSE) {
+        summary = `Turno ${round} · ${allWords.length} palavras · ${purifiedTotal} sombras purificadas`;
+    } else if (CHAIN) {
+        summary = `Corrente de ${allWords.length} palavra${allWords.length === 1 ? '' : 's'} · 5×5`;
     } else if (dict) {
         const all = solve();
         summary = `Você achou ${found.size} de ${all.size} possíveis`;
     }
-    if (dict) {
+
+    if (dict && !ECLIPSE) {
         const all = solve();
         const missed = [...all].filter((w) => !found.has(w)).sort((a, b) => b.length - a.length).slice(0, 12);
         if (missed.length) {
@@ -521,20 +783,56 @@ function finish() {
             $('end-missed-wrap').classList.remove('hidden');
         }
     }
+
+    if (ghost) renderDuelSummary();
+
     const b = saveBest();
     summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
     $('end-summary').textContent = summary;
+
+    // Botão de Duelo Fantasma disponível no Clássico e no Corrente
+    const duelBtn = $('duel-btn');
+    if (duelBtn && Duel && !SURVIVAL && !ECLIPSE) {
+        duelBtn.classList.remove('hidden');
+        duelBtn.textContent = ghost ? 'Revanche (enviar meu Fantasma)' : 'Desafiar amigo (Fantasma)';
+        $('share-btn').classList.remove('primary');
+    }
     $('end').classList.remove('hidden');
 }
 
+if ($('duel-btn')) {
+    $('duel-btn').addEventListener('click', async () => {
+        if (!Duel) return;
+        const g = Duel.encodeGhost({ score, marks: duelMarks, words: allWords.map((x) => x[0]) });
+        const modePart = CHAIN ? '&m=chain' : `&s=${SIZE}&t=${DURATION}`;
+        const url = `${location.origin}${location.pathname}?c=${code}${modePart}&g=${g}`;
+        const label = CHAIN ? 'Corrente (5×5, 1:30)' : `${SIZE}×${SIZE}, ${fmt(DURATION)}`;
+        const text = `👻 Desafio Fantasma no Wordie (${label})\nFiz ${score} pts (${allWords.length} palavras). Consegue bater minha corrida?\n${url}`;
+        try {
+            if (navigator.share) await navigator.share({ text });
+            else { await navigator.clipboard.writeText(text); $('duel-btn').textContent = 'Link do Fantasma copiado! ✓'; }
+        } catch { /* usuário cancelou */ }
+    });
+}
+
 $('share-btn').addEventListener('click', async () => {
-    const url = location.origin + location.pathname + '?c=' + code + '&s=' + SIZE + '&t=' + DURATION;
+    const base = location.origin + location.pathname;
+    const url = CHAIN ? `${base}?c=${code}&m=chain` : `${base}?c=${code}&s=${SIZE}&t=${DURATION}`;
     const longest = allWords.map((x) => x[0]).sort((a, b) => b.length - a.length)[0];
-    const text = SURVIVAL
-        ? `Wordie Sobrevivência\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
-            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${location.origin + location.pathname.replace('pag2.html', '')}`
-        : `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+    let text;
+    if (SURVIVAL) {
+        text = `Wordie Sobrevivência\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${base.replace('pag2.html', '')}`;
+    } else if (ECLIPSE) {
+        text = `Wordie Eclipse // Tártaro\n${score} pts · turno ${round} · ${purifiedTotal} sombras purificadas` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${base.replace('pag2.html', '')}`;
+    } else if (CHAIN) {
+        text = `Wordie Corrente (5×5, 1:30)\n${score} pts · corrente de ${allWords.length} palavras` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
+    } else {
+        text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
+    }
     try {
         if (navigator.share) await navigator.share({ text });
         else { await navigator.clipboard.writeText(text); $('share-btn').textContent = 'Copiado! ✓'; }
@@ -542,7 +840,8 @@ $('share-btn').addEventListener('click', async () => {
 });
 
 $('again-btn').addEventListener('click', () => {
-    location.href = 'pag2.html?' + (SURVIVAL ? 'm=surv' : 's=' + SIZE + '&t=' + DURATION);
+    if (SURVIVAL || CHAIN || ECLIPSE) location.href = 'pag2.html?m=' + MODE;
+    else location.href = 'pag2.html?s=' + SIZE + '&t=' + DURATION;
 });
 
 // ---------- Start ----------
@@ -551,6 +850,10 @@ if ('serviceWorker' in navigator) {
 }
 loadDictionary().then(() => {
     buildBoard(SURVIVAL ? `${code}~1` : code);
-    endTime = Date.now() + DURATION * 1000;
-    tick();
+    if (!ECLIPSE) {
+        endTime = Date.now() + DURATION * 1000;
+        tick();
+    } else {
+        updateHud();
+    }
 });

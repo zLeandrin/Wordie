@@ -1,9 +1,10 @@
 ﻿// Service Worker do Wordie — funciona offline (inclusive palavras.txt) e em subpasta do GitHub Pages.
-const CACHE = 'wordie-v4';
+const CACHE = 'wordie-v5';
 const ASSETS = [
     'index.html',
     'pag2.html',
     'style.css',
+    'duel.js',
     'game.js',
     'palavras.txt',
     'manifest.json',

@@ -63,3 +63,5 @@ loco
 mega
 tofu
 rana
+
+bales

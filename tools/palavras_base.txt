@@ -179,6 +179,7 @@ abaixa
 abaixacao
 abaixadela
 abaixadura
+abaixar
 abaixavel
 abaixo
 abaja
@@ -663,6 +664,7 @@ aberlinar
 aberlindar
 abernatiita
 abernuncio
+aberracao
 aberracional
 aberrana
 aberrancia
@@ -1148,6 +1150,7 @@ aborcao
 aborcar
 aborcionismo
 aborcionistico
+abordagem
 abordar
 abordavel
 abordoar
@@ -2797,9 +2800,11 @@ aceso
 acesoar
 acesonar
 acessao
+acessar
 acessional
 acessivel
 acessivo
+acesso
 acessoar
 acessorial
 acessoriedade
@@ -3693,6 +3698,7 @@ acomodometrico
 acomodometro
 acompadracao
 acompanhadeira
+acompanhante
 acompanhar
 acompanhavel
 acompassar
@@ -5903,6 +5909,7 @@ adreira
 adrenal
 adrenalectomia
 adrenalectomico
+adrenalina
 adrenalinemia
 adrenalinemico
 adrenalinergico
@@ -6299,6 +6306,7 @@ aeropneumonasia
 aeropode
 aeropodo
 aeroporostomia
+aeroporto
 aeroposta
 aeropostais
 aerorraquia
@@ -7526,6 +7534,7 @@ agradavel
 agradecer
 agradecidamente
 agradecido
+agradecimento
 agradecivel
 agrafia
 agrafide
@@ -7857,6 +7866,7 @@ aguarauca
 aguardado
 aguardadoiro
 aguardadouro
+aguardar
 aguardentacao
 aguardentao
 aguardentar
@@ -10498,6 +10508,7 @@ alguidarada
 alguirradeira
 alguivao
 algum
+alguma
 algumia
 algumim
 algur
@@ -13680,6 +13691,7 @@ amigo
 amigona
 amigos
 amigote
+amiguinho
 amiguismo
 amiguissimo
 amiiforme
@@ -15539,6 +15551,7 @@ andaluzitico
 andaluzito
 andamanes
 andamano
+andamento
 andamoso
 andana
 andanca
@@ -17413,6 +17426,7 @@ anogueirar
 anoiganto
 anoitacao
 anoitar
+anoitecer
 anoiuba
 anojadico
 anojal
@@ -17564,6 +17578,7 @@ anorgismo
 anori
 anoriacuense
 anoriense
+anormal
 anormalistico
 anorquia
 anorquideo
@@ -17625,6 +17640,7 @@ anostose
 anostostomo
 anostotico
 anostraceo
+anotar
 anotia
 anotico
 anotino
@@ -19245,6 +19261,7 @@ apart
 aparta
 apartacao
 apartadico
+apartamento
 apartar
 apartear
 apartheid
@@ -19339,6 +19356,7 @@ apelatorio
 apelavel
 apeliciano
 apelidacao
+apelido
 apelidos
 apelita
 apelo
@@ -19453,6 +19471,7 @@ apetencia
 apetente
 apetir
 apetisco
+apetite
 apetitivel
 apetitivo
 apetito
@@ -20177,6 +20196,7 @@ apossorbinico
 apossuir
 apostalagma
 apostalagmatico
+apostar
 apostareu
 apostase
 apostasia
@@ -20546,10 +20566,12 @@ aquecedouro
 aquecer
 aquecido
 aquecimentista
+aquecimento
 aquecivel
 aqueducao
 aqueduto
 aqueilia
+aquela
 aquelanca
 aquele
 aqueloma
@@ -22994,6 +23016,7 @@ arranha
 arranhadeira
 arranhadela
 arranhadura
+arranhao
 arranhar
 arranhosa
 arranita
@@ -23011,6 +23034,7 @@ arrapazar
 arras
 arrasadeira
 arrasadoramente
+arrasar
 arrasavel
 arrasista
 arrasta
@@ -23693,6 +23717,7 @@ artiodatilo
 artioploide
 artioploidia
 artiozoario
+artista
 artisticidade
 artistico
 artistismo
@@ -24819,6 +24844,7 @@ assurim
 assuritas
 assurua
 assustadico
+assustador
 assustar
 assutado
 assutilar
@@ -25340,6 +25366,7 @@ atalense
 atalhacao
 atalhadico
 atalhense
+atalho
 atalia
 ataliba
 atalo
@@ -25704,6 +25731,7 @@ atinencia
 atinente
 atinga
 atingau
+atingir
 atingivel
 atinia
 atinos
@@ -25728,6 +25756,7 @@ atiradico
 atirador
 atiranco
 atirantar
+atirar
 atiravel
 atireoidia
 atireose
@@ -25947,6 +25976,7 @@ atragena
 atraicoar
 atraicoavel
 atrainelar
+atrair
 atralhoar
 atramentario
 atramento
@@ -25977,6 +26007,7 @@ atrativismo
 atrativo
 atrator
 atravancar
+atraves
 atravessadeiro
 atravessadico
 atravessadoiro
@@ -26953,6 +26984,7 @@ automaquico
 automassagem
 automatario
 automaticidade
+automatico
 automatista
 automatistico
 automato
@@ -31457,6 +31489,7 @@ bassuto
 bastagario
 bastagiario
 bastanca
+bastante
 bastantemente
 bastao
 bastar
@@ -36953,6 +36986,7 @@ bonitense
 bonitete
 bonitez
 boniteza
+bonitinho
 bonito
 bonitona
 bonitos
@@ -36988,6 +37022,7 @@ bonzao
 bonzaria
 bonze
 bonzenga
+bonzinho
 bonzo
 bonzunga
 boofane
@@ -40897,6 +40932,7 @@ cabamba
 cabamirim
 cabamoatim
 cabampe
+cabana
 cabanada
 cabanagem
 cabanal
@@ -41763,6 +41799,7 @@ cacussaria
 cacusso
 cacutu
 cad
+cada
 cadaba
 cadabulho
 cadafalso
@@ -42860,6 +42897,7 @@ calcinacao
 calcinar
 calcinatorio
 calcinavel
+calcinha
 calcinose
 calcio
 calcioterapia
@@ -44152,6 +44190,7 @@ camisaria
 camisas
 camiseiro
 camiseta
+camisinha
 camisola
 camisolao
 camisoleiro
@@ -45502,6 +45541,7 @@ cantonita
 cantoplastia
 cantoplastico
 cantor
+cantora
 cantores
 cantoriano
 cantoriao
@@ -45619,6 +45659,7 @@ capachice
 capachinha
 capachismo
 capacho
+capacidade
 capacimetria
 capacimetrico
 capacimetro
@@ -47944,6 +47985,7 @@ carolo
 carolstadiano
 carombo
 caromboeiro
+carona
 caronaco
 caronada
 carone
@@ -48256,6 +48298,7 @@ carregadissimo
 carregadorense
 carregal
 carregalense
+carregamento
 carregando
 carregao
 carregar
@@ -51371,6 +51414,7 @@ ceitao
 ceitil
 ceivar
 cejerana
+cela
 celaburato
 celacantideo
 celacantino
@@ -51748,6 +51792,7 @@ cempse
 cempsico
 cempsio
 cempso
+cena
 cenacular
 cenaculo
 cenadelfia
@@ -56340,6 +56385,7 @@ cilotico
 ciltoprazina
 cilutazolina
 cilvandro
+cima
 cimacio
 cimado
 cimafronte
@@ -60583,6 +60629,7 @@ colheicao
 colheiceiro
 colheira
 colheireiro
+colheita
 colheitadeira
 colheitano
 colheiteiro
@@ -60658,6 +60705,7 @@ colimbo
 colimbomorfa
 colimbriense
 colimicina
+colina
 colinas
 colinearidade
 colineavel
@@ -61290,6 +61338,7 @@ comelinaceo
 comelineo
 comelinidio
 comelinineo
+comemorar
 comendacao
 comendadeira
 comendador
@@ -61698,6 +61747,7 @@ comportacao
 comportado
 comportamental
 comportamentismo
+comportamento
 comportar
 comportario
 comportavel
@@ -61891,6 +61941,7 @@ comunicativo
 comunicavel
 comunicologia
 comunicologo
+comunidade
 comunismo
 comunissimo
 comunista
@@ -62931,11 +62982,13 @@ conguinho
 conguinhos
 conguista
 conguruti
+conhaque
 conhaquizar
 conhecenca
 conhecente
 conhecer
 conhecidissimo
+conhecimento
 conhecivel
 conho
 coni
@@ -63263,6 +63316,7 @@ consensualizacao
 consensualizar
 consentaneidade
 consentaneo
+consentimento
 consentino
 consentinte
 consentir
@@ -63381,6 +63435,7 @@ constance
 constanciense
 constancio
 constant
+constante
 constantemente
 constantense
 constantiniano
@@ -64098,6 +64153,8 @@ coonestacao
 coonestar
 coonestativo
 coonestavel
+cooperacao
+cooperar
 cooperatismo
 cooperatistico
 cooperativado
@@ -67357,6 +67414,7 @@ crescer
 crescido
 crescidos
 crescidote
+crescimento
 crescimo
 crescografia
 crescografico
@@ -67470,6 +67528,7 @@ criadilha
 criado
 criadoiro
 criadola
+criador
 criadorio
 criados
 criadouro
@@ -67496,6 +67555,7 @@ crianestia
 criar
 criativo
 criatorio
+criatura
 criaturazinha
 criaturinha
 criaturo
@@ -70732,6 +70792,7 @@ curios
 curiosar
 curiosear
 curiosice
+curiosidade
 curiosity
 curiosolita
 curiosos
@@ -71282,6 +71343,7 @@ cuxu
 cuxumari
 cuza
 cuzada
+cuzao
 cuzapada
 cuzapeirada
 cuzecumunar
@@ -71730,6 +71792,7 @@ dapiprazol
 dapoxetina
 dapsona
 daptomicina
+daquela
 daquele
 daquem
 daqui
@@ -73664,6 +73727,7 @@ desagastavel
 desagoniavel
 desagouravel
 desagouro
+desagradavel
 desagradecente
 desagrados
 desagregatorio
@@ -73783,6 +73847,8 @@ desapadronavel
 desaparafusagem
 desaparafusavel
 desaparato
+desaparecer
+desaparecimento
 desaparecivel
 desaparelhacao
 desaparentavel
@@ -73797,6 +73863,7 @@ desapercebente
 desapertavel
 desapetrechado
 desapiedavel
+desapontado
 desapoquentativo
 desapoquentavel
 desapossavel
@@ -74078,6 +74145,7 @@ descanhotar
 descanjicacao
 descanjicar
 descansadeiro
+descansar
 descansense
 descansilho
 descanso
@@ -74099,6 +74167,7 @@ descarboxilavel
 descarburavel
 descarburizavel
 descarda
+descarga
 descarnadeira
 descarnalizavel
 descarnativo
@@ -74204,6 +74273,7 @@ descobertense
 descoberto
 descobica
 descobrimento
+descobrir
 descocacao
 descocado
 descocador
@@ -74244,10 +74314,13 @@ desconceito
 desconcertos
 desconfiometro
 desconformidade
+desconfortavel
+desconhecido
 desconhecivel
 desconsenso
 desconsoante
 descontavel
+desconto
 desconvizinho
 descorchar
 descorcoar
@@ -74282,8 +74355,10 @@ descuidos
 descuidosamente
 descuidosidade
 desculatracao
+desculpa
 desculpabilidade
 desculpacao
+desculpar
 desculpismo
 descultuacao
 desculturacao
@@ -74693,7 +74768,9 @@ desenviolar
 desenviscavel
 desenvoltoso
 desenvolucao
+desenvolver
 desenvolvido
+desenvolvimento
 desenvolvivel
 desenxabidamente
 desenxabir
@@ -74723,6 +74800,7 @@ desertor
 desescolaridade
 desescurecente
 desesperacao
+desesperado
 desesperancavel
 desesperativo
 desespero
@@ -74830,6 +74908,7 @@ desfrisavel
 desfrondescivel
 desfrunchar
 desfrutacao
+desfrutar
 desfrutavel
 desfunchar
 desfundido
@@ -75055,6 +75134,7 @@ desleucocitar
 desliga
 desligadao
 desligadona
+desligar
 deslignificavel
 deslindacao
 deslindavel
@@ -75090,6 +75170,7 @@ desmactinico
 desmaecente
 desmaecer
 desmaecivel
+desmaiar
 desmainar
 desmaios
 desmalencolizar
@@ -75381,6 +75462,7 @@ despecuniar
 despeda
 despedacar
 despedacavel
+despedida
 despediente
 despedivel
 despedracao
@@ -75629,6 +75711,7 @@ dessultor
 dessultorio
 dessurado
 dessurdo
+desta
 destabacado
 destabado
 destabilizacao
@@ -78351,6 +78434,7 @@ dignatia
 dignato
 dignatodontideo
 dignavel
+dignidade
 dignificacao
 dignificar
 dignificativo
@@ -80358,6 +80442,7 @@ distanciar
 distancias
 distanciavel
 distanciometro
+distante
 distantemente
 distaquio
 distar
@@ -86357,6 +86442,7 @@ emocao
 emociante
 emocional
 emocionalistico
+emocionante
 emocionar
 emocionativo
 emocionavel
@@ -90652,6 +90738,7 @@ envolvente
 envolventemente
 envolver
 envolvicao
+envolvimento
 envultar
 enxabelador
 enxabelhar
@@ -92042,6 +92129,7 @@ equipa
 equipacao
 equipado
 equipagem
+equipamento
 equipar
 equiparacao
 equiparar
@@ -96086,6 +96174,7 @@ especar
 especiacao
 especiais
 especial
+especialidade
 especialista
 especialistas
 especialistico
@@ -97718,6 +97807,7 @@ esquizotriquia
 esquizozoideo
 esquizozoito
 esron
+essa
 essaista
 esse
 essedao
@@ -97782,6 +97872,7 @@ estacielate
 estacielense
 estacio
 estacional
+estacionamento
 estacionar
 estacionario
 estacionavel
@@ -100592,6 +100683,7 @@ eterizar
 eterizavel
 eternal
 eternar
+eternidade
 eternifluo
 eternizacao
 eternizar
@@ -102120,6 +102212,7 @@ excisar
 excisorio
 excitacao
 excitacaozinha
+excitante
 excitar
 excitativo
 excitatorio
@@ -102925,6 +103018,7 @@ extraoficial
 extraoral
 extraorbital
 extraorcamento
+extraordinario
 extraovular
 extraparlamentar
 extraparoquiais
@@ -104530,6 +104624,7 @@ fasciite
 fascilado
 fascilina
 fascinacao
+fascinante
 fascinantemente
 fascinar
 fascinativo
@@ -105827,6 +105922,7 @@ ferido
 feridos
 ferifoga
 ferifolha
+ferimento
 ferino
 ferir
 ferison
@@ -106355,6 +106451,7 @@ fiampagem
 fiampalho
 fiampar
 fiampua
+fianca
 fiancado
 fianco
 fiandao
@@ -111144,6 +111241,7 @@ fratacho
 frater
 fratercula
 fraternal
+fraternidade
 fraternismo
 fraternizacao
 fraternizar
@@ -113028,6 +113126,7 @@ gainambe
 gainambi
 gainato
 gaio
+gaiola
 gaioleiro
 gaiolim
 gaiolinha
@@ -113408,6 +113507,7 @@ galeotas
 galeote
 galeotia
 galeoto
+galera
 galerao
 galeria
 galeriano
@@ -114493,6 +114593,8 @@ garotelho
 garotete
 garotice
 garotil
+garotinha
+garotinho
 garotio
 garotir
 garotismo
@@ -115658,6 +115760,7 @@ generico
 generis
 genero
 generosense
+generosidade
 generoso
 genesare
 genesareno
@@ -119024,6 +119127,7 @@ gorjeira
 gorjel
 gorjelim
 gorjereto
+gorjeta
 gorjete
 gorjetear
 gorjilo
@@ -119940,6 +120044,7 @@ graviana
 gravibundo
 gravico
 gravidacao
+gravidade
 gravidar
 gravidez
 gravideza
@@ -128663,6 +128768,7 @@ hipotalo
 hipotaurina
 hipotaxe
 hipote
+hipoteca
 hipotecacao
 hipotecario
 hipotecavel
@@ -129959,6 +130065,7 @@ hondurense
 honessita
 honestacao
 honestar
+honestidade
 honestidadezinha
 honestizacao
 honestizar
@@ -130509,6 +130616,7 @@ humildoso
 humile
 humilhacao
 humilhadeiro
+humilhante
 humilhantemente
 humilhar
 humilhavel
@@ -131984,6 +132092,7 @@ ignominioso
 ignoracao
 ignorancia
 ignorantao
+ignorante
 ignorantemente
 ignorantinho
 ignorantismo
@@ -132154,6 +132263,7 @@ ilebaraile
 ilecebro
 ilectomia
 ilecum
+ilegal
 ilegimabilidade
 ileileostomia
 ileileostomico
@@ -132885,6 +132995,8 @@ impopular
 impor
 imporosidade
 importacao
+importancia
+importante
 importantemente
 importantissimo
 importar
@@ -132935,6 +133047,7 @@ imprescritivel
 impressao
 impressentido
 impressionalismo
+impressionante
 impressionar
 impressionativo
 impressionavel
@@ -132986,6 +133099,7 @@ improquona
 improrrogavel
 improssulfano
 improtelavel
+improvavel
 improvidente
 improvido
 improvimento
@@ -133013,6 +133127,7 @@ impulsionar
 impulsivar
 impulsivismo
 impulsivos
+impulso
 impulsor
 impulsos
 impune
@@ -133038,6 +133153,7 @@ imuneletroforese
 imunematologia
 imunematologico
 imunematologo
+imunidade
 imunigenico
 imuniglobulina
 imuniglobulinico
@@ -133366,6 +133482,7 @@ incandescivel
 incansado
 incansavel
 incantavel
+incapaz
 incapsulante
 incapsulavel
 incaptavel
@@ -133510,8 +133627,10 @@ incombusto
 incomensuravel
 incomerciavel
 incomodacao
+incomodar
 incomodativo
 incomodavel
+incomodo
 incomovido
 incomparavel
 incompatibilizar
@@ -133526,6 +133645,7 @@ incompromissivel
 incomprovado
 incomprovavel
 incomputavel
+incomum
 incomunicante
 incomunicavel
 incomutavel
@@ -133630,6 +133750,7 @@ incriminativo
 incriminatorio
 incristalizavel
 incriticavel
+incrivel
 incro
 incrustacao
 incrustar
@@ -134412,6 +134533,7 @@ infinitesimal
 infinitesimo
 infinitiforme
 infinitivoco
+infinito
 infinitofilo
 infinitovismo
 infinivel
@@ -134481,6 +134603,7 @@ informacaozinha
 informacoes
 informado
 informalista
+informante
 informar
 informaticismo
 informaticistico
@@ -135092,6 +135215,7 @@ insanavel
 insandeira
 insaneavel
 insania
+insanidade
 insano
 insaponificavel
 insarado
@@ -135135,6 +135259,7 @@ inseminar
 inseminativo
 inseminatorio
 inseminavel
+insensivel
 insentido
 inseparado
 inseparavel
@@ -135271,6 +135396,7 @@ instantaneamente
 instantaneidade
 instantaneo
 instantanizar
+instante
 instantemente
 instantinho
 instar
@@ -135336,6 +135462,7 @@ insubre
 insubrio
 insubsistente
 insubstanciais
+insubstituivel
 insubversivo
 insucedido
 insuco
@@ -135505,6 +135632,7 @@ intemperizante
 intemperizar
 intemperizavel
 intemporalidade
+intencao
 intencionado
 intencional
 intencionavel
@@ -135592,6 +135720,7 @@ interempresarial
 interespacejacao
 interespinhal
 interessal
+interessante
 interessar
 interesseiro
 interessiculo
@@ -135606,6 +135735,7 @@ interfeminio
 interferao
 interferencia
 interferencial
+interferir
 interferografia
 interferografico
 interferograma
@@ -136016,6 +136146,7 @@ intrusao
 intrusivo
 intruso
 intubacao
+intuicao
 intuicionar
 intuicionista
 intuicionistico
@@ -136062,6 +136193,7 @@ inundavel
 inupto
 inurbanidade
 inusitado
+inutil
 invacilante
 invadeavel
 invadir
@@ -136155,6 +136287,7 @@ investigandos
 investigar
 investigativo
 investigavel
+investimento
 investir
 investivel
 inveteracao
@@ -137045,6 +137178,7 @@ irmanzinha
 irmao
 irmaos
 irmaosense
+irmaozinho
 irmas
 irmazinha
 iro
@@ -137795,6 +137929,7 @@ isolacao
 isolacionismo
 isolacionistico
 isolactose
+isolamento
 isolante
 isolantite
 isolar
@@ -140087,6 +140222,7 @@ jaquemoncia
 jaquense
 jaquera
 jaqueria
+jaqueta
 jaquetao
 jaquete
 jaquim
@@ -141668,6 +141804,7 @@ julepe
 julepo
 julgadoiro
 julgadouro
+julgamento
 julgar
 julgatura
 julgavel
@@ -144195,6 +144332,7 @@ larecer
 larecia
 laredo
 larego
+lareira
 lareirada
 lareirinha
 lareiro
@@ -145595,6 +145733,7 @@ lencoiense
 lencol
 lencolense
 lencos
+lenda
 lendario
 lende
 lendea
@@ -174560,6 +174699,7 @@ napula
 napupa
 napura
 naque
+naquela
 naquele
 naqueloutro
 naquense
@@ -175219,6 +175359,7 @@ nazireado
 nazireato
 nazireu
 nazismo
+nazista
 nazistico
 nazoreu
 nba
@@ -176649,10 +176790,12 @@ nespero
 nesque
 nesquehonita
 nesqui
+nessa
 nesse
 nessora
 nessorrino
 nessoutro
+nesta
 neste
 nesteia
 nesteostomia
@@ -181270,6 +181413,7 @@ ofelimo
 ofender
 ofendiculo
 ofenisia
+ofensa
 ofensao
 ofensivo
 ofenso
@@ -183697,6 +183841,7 @@ oporica
 oporinia
 oporino
 oporoteca
+oportunidade
 oportunistamente
 oportunistico
 oportunizar
@@ -185991,6 +186136,7 @@ otimatia
 otimerato
 otimicotico
 otimismo
+otimista
 otimistico
 otimizacao
 otimizar
@@ -189534,6 +189680,7 @@ papeiro
 papeis
 papejar
 papel
+papelada
 papelado
 papelagem
 papelame
@@ -192213,6 +192360,7 @@ passear
 passeata
 passeense
 passegear
+passeio
 passeios
 passeiro
 passeivao
@@ -193741,6 +193889,7 @@ pegadeira
 pegademase
 pegadico
 pegadilha
+pegadinha
 pegadio
 pegadoiro
 pegador
@@ -195217,6 +195366,7 @@ perde
 perdedela
 perdedico
 perdedoiro
+perdedor
 perdedouro
 perdenario
 perdente
@@ -198305,6 +198455,7 @@ pigua
 piguancha
 pigulhal
 piina
+pijama
 pijame
 pijaminha
 pijeiro
@@ -201067,6 +201218,7 @@ planctonio
 planctonte
 planear
 planeavel
+planejamento
 planejar
 planejavel
 planerita
@@ -204647,6 +204799,7 @@ poraniideo
 poraniomorfo
 porantera
 poranteroidea
+porao
 poraozinho
 poraque
 poraqueiba
@@ -204893,6 +205046,7 @@ porquidao
 porquinho
 porra
 porraceo
+porrada
 porradaria
 porradeiro
 porradinha
@@ -205121,6 +205275,7 @@ possesso
 possessor
 possessorio
 possibil
+possibilidade
 possibilitacao
 possibilitar
 possibilitavel
@@ -205443,6 +205598,7 @@ pouquecia
 pouquense
 pouquidade
 pouquidao
+pouquinho
 pouquissimo
 pourouma
 pourri
@@ -205993,6 +206149,7 @@ preeminar
 preeminente
 preempcao
 preemptivo
+preencher
 preenchivel
 preensao
 preensil
@@ -206106,6 +206263,7 @@ preites
 preitesia
 preitos
 prejacente
+prejudicar
 prejudicavel
 prejuizo
 prelacao
@@ -206379,6 +206537,7 @@ preslita
 preso
 presor
 presos
+pressa
 pressacral
 pressagiar
 pressagio
@@ -206389,6 +206548,7 @@ pressao
 presselecao
 presselecionar
 presseletivo
+pressentimento
 pressentir
 pressentivel
 pressinha
@@ -206492,6 +206652,7 @@ pretear
 pretejar
 pretendenca
 pretendente
+pretender
 pretensao
 pretense
 pretenses
@@ -206838,6 +206999,7 @@ priorato
 priores
 prioresa
 priori
+prioridade
 priorita
 prioritario
 priorizacao
@@ -207025,6 +207187,7 @@ proceder
 procedido
 procedimentacao
 procedimental
+procedimento
 procedura
 procedural
 procelaria
@@ -207177,12 +207340,14 @@ proculo
 procumbencia
 procumbente
 procumbir
+procura
 procuradeira
 procurador
 procuradora
 procuradores
 procuradoria
 procuradorias
+procurar
 procuratoria
 procuratorio
 procuratura
@@ -207323,6 +207488,7 @@ profilaxico
 profilo
 profiloscopio
 profise
+profissao
 profissiografia
 profissiografico
 profissiografo
@@ -207346,6 +207512,7 @@ profundar
 profundavel
 profundez
 profundeza
+profundidade
 profundimetrico
 profundimetro
 profundor
@@ -208290,6 +208457,7 @@ protocolavel
 protocolista
 protocolizacao
 protocolizar
+protocolo
 protocolos
 protoconcha
 protoconide
@@ -209450,6 +209618,7 @@ psiquialgia
 psiquialgico
 psiquialise
 psiquialisis
+psiquiatra
 psiquiatria
 psiquiatrico
 psiquiatro
@@ -210779,6 +210948,7 @@ quale
 qualea
 quales
 quali
+qualidade
 qualificacao
 qualificar
 qualificativo
@@ -210805,6 +210975,7 @@ quanteu
 quantia
 quanticamente
 quantico
+quantidade
 quantificacao
 quantificar
 quantificativo
@@ -213730,6 +213901,7 @@ racionavel
 racioneiro
 racionite
 racismo
+racista
 racistico
 racistoide
 racloprida
@@ -214901,6 +215073,7 @@ rapano
 rapao
 rapape
 rapar
+rapariga
 raparigaca
 raparigada
 raparigagem
@@ -215483,6 +215656,7 @@ realenses
 realete
 realeza
 realezense
+realidade
 realidadezinha
 realimentavel
 realismo
@@ -215716,6 +215890,7 @@ receber
 recebivel
 recebolho
 recebondo
+receio
 receios
 receita
 receitar
@@ -215779,6 +215954,7 @@ recho
 rechonchar
 rechonchudo
 reciario
+recibo
 recibos
 reciclacao
 reciclar
@@ -215810,6 +215986,7 @@ recital
 recitativo
 recitista
 reclacitrar
+reclamar
 reclamativo
 reclamismo
 reclamizar
@@ -215833,8 +216010,13 @@ recoleccao
 recolegir
 recoleicao
 recoleto
+recolher
 recombusto
+recomecar
+recomendacao
+recomendar
 recomodadissimo
+recompensa
 recompensado
 reconcavense
 reconciabilidade
@@ -215843,8 +216025,11 @@ reconditeza
 reconduta
 reconfortos
 recongracacao
+reconhecer
+reconhecimento
 reconstitutivel
 reconstruinte
+reconstruir
 recontacao
 reconversivel
 reconvinte
@@ -215940,6 +216125,7 @@ recurrente
 recursal
 recursao
 recursense
+recurso
 recursolandia
 recursos
 recurvacao
@@ -216061,6 +216247,7 @@ redonico
 redono
 redopelo
 redopiar
+redor
 redoria
 redorta
 redoucar
@@ -216095,6 +216282,7 @@ reduviolo
 reduzidissimo
 reduzido
 reduzinte
+reduzir
 reduzivel
 reestenose
 refacimento
@@ -216252,6 +216440,7 @@ refrigeracao
 refrigerado
 refrigerador
 refrigerados
+refrigerante
 refrigerar
 refrigerativo
 refrigeratorio
@@ -216669,6 +216858,7 @@ relatorio
 relatos
 relaxado
 relaxamento
+relaxar
 relaxavel
 relaxina
 relaxinico
@@ -216685,6 +216875,7 @@ relengo
 relentos
 relepar
 relevancia
+relevante
 relevantissimo
 relevo
 relevografia
@@ -216901,8 +217092,10 @@ remotifloro
 remotifoliado
 remotifolio
 remotispectivo
+remoto
 remotospectivo
 remoucha
+remover
 remoxiprida
 remualho
 remugar
@@ -217144,6 +217337,7 @@ repandido
 repandirrostro
 repando
 repanhar
+reparar
 reparativo
 reparos
 reparticao
@@ -217167,6 +217361,7 @@ repelivel
 repelusado
 repenicadela
 repensacao
+repente
 repentemente
 repentinista
 repentino
@@ -217229,6 +217424,7 @@ repositor
 repositorio
 repotronar
 repousense
+repouso
 repreender
 repreensivel
 represadura
@@ -217284,6 +217480,7 @@ repudiavel
 repudio
 repudir
 repugnancia
+repugnante
 repugnantemente
 repulsivo
 repulsor
@@ -217642,6 +217839,7 @@ respondente
 responder
 respondivel
 respondona
+responsabilidade
 responsabilizar
 responsar
 responsavel
@@ -217661,6 +217859,7 @@ resquicio
 ressa
 ressabiar
 ressaboreios
+ressaca
 ressacavel
 ressada
 ressaga
@@ -217973,9 +218172,12 @@ retinula
 retiolo
 retipede
 retira
+retirada
+retirar
 retiravel
 retireiro
 retirense
+retiro
 retirolandense
 retirolandia
 retirolandiense
@@ -218019,10 +218221,12 @@ retorico
 retoriquice
 retorita
 retornanca
+retornar
 retornavel
 retornelo
 retornismo
 retornistico
+retorno
 retorquir
 retorquivel
 retorsao
@@ -218311,6 +218515,7 @@ reveladoro
 revelagem
 revelantismo
 revelao
+revelar
 revelatorio
 revelatriz
 revelavel
@@ -218335,6 +218540,7 @@ reverenciar
 reverenciavel
 reverencioso
 reverendaco
+reverendo
 reverente
 revernizado
 reversa
@@ -218369,6 +218575,7 @@ reviravel
 reviravolta
 revirete
 revisanda
+revisao
 revisavel
 revisceracao
 revisco
@@ -223698,6 +223905,7 @@ sangradouro
 sangradura
 sangralinga
 sangralingua
+sangramento
 sangrar
 sangravel
 sangrentejar
@@ -226143,6 +226351,7 @@ semei
 semeia
 semeiotica
 semelhanca
+semelhante
 semelhantemente
 semelhar
 semelhavel
@@ -230824,6 +231033,7 @@ sobremordomo
 sobrenadacao
 sobrenadavel
 sobrenaturais
+sobrenome
 sobreopa
 sobreosso
 sobrepaga
@@ -230898,7 +231108,9 @@ sobrevieis
 sobrevinda
 sobrevindos
 sobrevir
+sobrevivencia
 sobrevivente
+sobreviver
 sobrevogadissimo
 sobrevoltado
 sobrevoltador
@@ -231217,6 +231429,7 @@ sofrente
 sofrer
 sofribil
 sofrideira
+sofrimento
 sofrivel
 sofrologia
 sofrologico
@@ -231704,6 +231917,7 @@ sonso
 sonsonete
 sonsos
 sooretama
+sopa
 sopada
 sopaina
 sopanga
@@ -232745,6 +232959,7 @@ suborizontal
 suborizonte
 subornacao
 subornavel
+suborno
 subornos
 suborralho
 suboscoso
@@ -238657,6 +238872,7 @@ tempera
 temperacao
 temperadela
 temperamental
+temperamento
 temperanca
 temperantismo
 temperar
@@ -239014,6 +239230,7 @@ tentamen
 tentana
 tentar
 tentarraiz
+tentativa
 tentativazinha
 tentativo
 tentavel
@@ -242502,6 +242719,7 @@ tirosinurico
 tirostafilino
 tirostimulina
 tirotear
+tiroteio
 tiroteios
 tirotomia
 tirotomico
@@ -243943,6 +244161,7 @@ torneacao
 torneadura
 tornear
 torneavel
+torneio
 torneios
 torneirense
 torneiro
@@ -244771,6 +244990,7 @@ traicoado
 traicoeira
 traicoeiras
 traicoeiro
+traidor
 traidoria
 traieira
 trailer
@@ -245861,6 +246081,7 @@ treinacao
 treinado
 treinador
 treinagem
+treinamento
 treinandos
 treinar
 treinavel
@@ -247638,6 +247859,7 @@ trinucleo
 trinular
 trinulo
 trinundino
+trio
 triobolo
 triocalino
 triocefalia
@@ -252005,6 +252227,7 @@ universalizacao
 universalizar
 universalizavel
 universense
+universidade
 universitaria
 universitario
 universo
@@ -252610,6 +252833,7 @@ usninico
 usnolato
 usnolico
 usnonico
+uso
 usos
 usovita
 usp
@@ -254321,6 +254545,7 @@ vazadico
 vazadoiro
 vazadouro
 vazadura
+vazamento
 vazamorense
 vazante
 vazanteiro
@@ -254618,6 +254843,7 @@ velloziale
 velnacrina
 velocasse
 veloce
+velocidade
 velocidromo
 velocifero
 velocigrafo
@@ -254721,6 +254947,7 @@ vendavel
 vendeano
 vendedeira
 vendedoiro
+vendedor
 vendedouro
 vendeense
 vendeiro
@@ -257012,6 +257239,7 @@ visiotransmissao
 visita
 visitacao
 visitandina
+visitante
 visitar
 visitavel
 visiteio

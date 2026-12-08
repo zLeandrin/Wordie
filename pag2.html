@@ -16,7 +16,7 @@
 <body>
     <main class="frame game">
         <header class="hud">
-            <a href="index.html" class="hud-icon" aria-label="Voltar ao menu" title="Menu">✕</a>
+            <a href="index.html" id="exit-btn" class="hud-icon" aria-label="Voltar ao menu" title="Menu">✕</a>
             <div class="hud-item"><span class="hud-label">Grade</span><span id="code">----</span></div>
             <div class="hud-item"><span class="hud-label">Tempo</span><span id="timer">3:00</span></div>
             <div class="hud-item"><span class="hud-label">Pontos</span><span id="score">0</span></div>
@@ -55,7 +55,10 @@
     <div id="end" class="end hidden">
         <div class="end-card">
             <span class="brand-tag" id="end-tag">FIM DO TEMPO</span>
-            <p class="end-score"><span id="end-score">0</span> <small>PTS</small></p>
+            <div class="rank-row">
+                <div id="end-rank" class="rank-badge rank-C">C</div>
+                <p class="end-score"><span id="end-score">0</span> <small>PTS</small></p>
+            </div>
             <p id="end-summary" class="end-summary"></p>
             <ul id="end-list" class="end-list"></ul>
             <div id="end-missed-wrap" class="missed-wrap hidden">
@@ -70,6 +73,19 @@
         </div>
     </div>
 
+    <dialog id="exit-dialog">
+        <div class="dialog-inner exit-card">
+            <span class="brand-tag">CONFIRMAR SAÍDA</span>
+            <h2>Encerrar partida?</h2>
+            <p class="exit-text">O progresso desta rodada será perdido.</p>
+            <div class="end-actions">
+                <button type="button" id="exit-cancel" class="btn primary">Continuar jogando</button>
+                <a href="index.html" class="btn ghost">Sair para o menu</a>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="stats.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

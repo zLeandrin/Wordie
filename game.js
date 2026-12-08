@@ -5,9 +5,15 @@
 // =====================================================================
 
 const params = new URLSearchParams(location.search);
+const Stats = typeof WordieStats !== 'undefined' ? WordieStats : null;
 const SURVIVAL = params.get('m') === 'surv';
-let SIZE = SURVIVAL ? 4 : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
-const DURATION = SURVIVAL ? 30 : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180); // segundos
+const DAILY = !SURVIVAL && params.get('m') === 'daily';
+const DAILY_DATE = DAILY
+    ? (/^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : (Stats ? Stats.todayKey() : ''))
+    : '';
+const dailyWasDone = DAILY && Stats ? Boolean(Stats.getDailyResult(DAILY_DATE)) : false;
+let SIZE = SURVIVAL ? 4 : DAILY ? (Stats ? Stats.DAILY_SIZE : 4) : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
+const DURATION = SURVIVAL ? 30 : DAILY ? (Stats ? Stats.DAILY_DURATION : 180) : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180); // segundos
 const MIN_LEN = 3;
 
 // ---- Sobrevivência ----
@@ -138,10 +144,14 @@ const sfx = {
     undo: () => tone(390, 0.04, 'sine', 0.04),
     ok: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.13, 'triangle', 0.06, 0.055); },
     bad: () => tone(195, 0.09, 'sawtooth', 0.03),
+    tick: (sec) => tone(sec === 1 ? 880 : 620, 0.055, 'sine', 0.045),
+    end: () => { tone(520, 0.09, 'triangle', 0.055); tone(390, 0.16, 'triangle', 0.05, 0.08); },
 };
 
 // ---------- Estado ----------
-let code = (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let code = DAILY
+    ? (Stats ? Stats.dailySeed(DAILY_DATE) : 'DAILY')
+    : (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 if (!code) {
     code = randomCode();
     params.set('c', code);
@@ -164,6 +174,9 @@ let dict = null;         // Set de palavras normalizadas
 let accents = new Map(); // palavra sem acento -> forma acentuada (ACO -> AÇO)
 const disp = (w) => (accents.get(w) || w);
 let dictSorted = null;   // array ordenado (para busca de prefixo no solver)
+let lastTickSec = null;  // evita repetir tique no mesmo segundo (5s -> 1s)
+let lastRank = 'C';
+let lastDailyResult = null;
 
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -184,6 +197,35 @@ if (SURVIVAL) {
     $('code').previousElementSibling.textContent = 'Rodada';
     $('words-title').textContent = 'Palavras da rodada';
     $('end-tag').textContent = 'SOBREVIVÊNCIA';
+} else if (DAILY) {
+    $('code').previousElementSibling.textContent = 'Diário';
+    $('end-tag').textContent = dailyWasDone ? 'DIÁRIO · TREINO' : 'DESAFIO DO DIA';
+    if ($('again-btn')) $('again-btn').textContent = 'Jogar treino';
+}
+
+// Confirmação ao sair da partida pelo ✕
+const exitBtn = $('exit-btn');
+const exitDialog = $('exit-dialog');
+const exitCancel = $('exit-cancel');
+if (exitBtn) {
+    exitBtn.addEventListener('click', (e) => {
+        if (!running || endTime === Infinity) return;
+        e.preventDefault();
+        if (exitDialog && typeof exitDialog.showModal === 'function') {
+            if (boardEl.parentElement) boardEl.parentElement.classList.add('board-blur');
+            exitDialog.showModal();
+        } else if (typeof confirm === 'function' && confirm('Encerrar a partida atual?')) {
+            location.href = 'index.html';
+        }
+    });
+}
+if (exitDialog) {
+    exitDialog.addEventListener('close', () => {
+        if (boardEl.parentElement) boardEl.parentElement.classList.remove('board-blur');
+    });
+}
+if (exitCancel) {
+    exitCancel.addEventListener('click', () => exitDialog && exitDialog.close());
 }
 
 function updateHud() {
@@ -402,7 +444,13 @@ function tick() {
     const t = $('timer');
     t.textContent = fmt(left);
     t.classList.toggle('warning', left <= 10);
-    if (left === 0) return finish();
+    if (left <= 5 && left >= 1 && left !== lastTickSec) {
+        lastTickSec = left;
+        sfx.tick(left);
+    } else if (left > 5) {
+        lastTickSec = null;
+    }
+    if (left === 0) { sfx.end(); return finish(); }
     setTimeout(tick, 250);
 }
 
@@ -493,6 +541,7 @@ function finish() {
     running = false;
     dragging = false;
     path = [];
+    if (exitDialog && exitDialog.open) exitDialog.close();
     render();
     $('end-score').textContent = score;
 
@@ -506,35 +555,81 @@ function finish() {
             list.appendChild(li);
         });
 
+    const all = dict ? solve() : null;
+    let maxPts = 0;
+    if (all) for (const w of all) maxPts += points(w);
+
+    const mode = SURVIVAL ? 'surv' : (DAILY ? 'daily' : 'classic');
+    lastRank = Stats
+        ? Stats.computeRank({ mode, score, round, maxPts, duration: DURATION })
+        : 'C';
+    const rankEl = $('end-rank');
+    if (rankEl) {
+        rankEl.textContent = lastRank;
+        rankEl.className = 'rank-badge rank-' + lastRank;
+    }
+
     let summary = `${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
     if (SURVIVAL) {
         summary = `Rodada ${round} · ${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
-    } else if (dict) {
-        const all = solve();
+    } else if (all) {
         summary = `Você achou ${found.size} de ${all.size} possíveis`;
     }
-    if (dict) {
-        const all = solve();
+
+    if (all) {
         const missed = [...all].filter((w) => !found.has(w)).sort((a, b) => b.length - a.length).slice(0, 12);
         if (missed.length) {
             $('end-missed').innerHTML = missed.map((w) => `<li>${disp(w)}</li>`).join('');
             $('end-missed-wrap').classList.remove('hidden');
         }
     }
-    const b = saveBest();
-    summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
+
+    const wordsOnly = allWords.map((x) => x[0]);
+    const rec = Stats
+        ? Stats.recordMatch({
+            mode,
+            score,
+            round,
+            rank: lastRank,
+            words: wordsOnly,
+            displayWords: wordsOnly.map(disp),
+            dictSize: dict ? dict.size : 0,
+            dailyDate: DAILY_DATE,
+        })
+        : null;
+
+    if (DAILY && rec) {
+        lastDailyResult = rec.dailyOfficial;
+        const streakNow = Stats.getActiveDailyStreak(rec.stats);
+        if (rec.isFirstDaily) {
+            summary += streakNow > 0 ? ` · ${streakNow}d seguidos` : '';
+        } else if (rec.dailyOfficial) {
+            summary += ` · oficial: ${rec.dailyOfficial.score} pts (Rank ${rec.dailyOfficial.rank})`;
+        }
+    } else {
+        const b = saveBest();
+        summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
+    }
     $('end-summary').textContent = summary;
     $('end').classList.remove('hidden');
 }
 
 $('share-btn').addEventListener('click', async () => {
-    const url = location.origin + location.pathname + '?c=' + code + '&s=' + SIZE + '&t=' + DURATION;
+    const baseUrl = location.origin + location.pathname;
+    const url = DAILY
+        ? `${baseUrl}?m=daily&d=${DAILY_DATE}`
+        : `${baseUrl}?c=${code}&s=${SIZE}&t=${DURATION}`;
     const longest = allWords.map((x) => x[0]).sort((a, b) => b.length - a.length)[0];
-    const text = SURVIVAL
-        ? `Wordie Sobrevivência\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
-            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${location.origin + location.pathname.replace('pag2.html', '')}`
-        : `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+    let text;
+    if (DAILY && Stats && lastDailyResult) {
+        text = Stats.formatDailyShare(lastDailyResult, Stats.getActiveDailyStreak(), url);
+    } else if (SURVIVAL) {
+        text = `Wordie Sobrevivência · Rank ${lastRank}\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
+            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${baseUrl.replace('pag2.html', '')}`;
+    } else {
+        text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)}) · Rank ${lastRank}\n${score} pts · ${found.size} palavras` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
+    }
     try {
         if (navigator.share) await navigator.share({ text });
         else { await navigator.clipboard.writeText(text); $('share-btn').textContent = 'Copiado! ✓'; }
@@ -542,7 +637,8 @@ $('share-btn').addEventListener('click', async () => {
 });
 
 $('again-btn').addEventListener('click', () => {
-    location.href = 'pag2.html?' + (SURVIVAL ? 'm=surv' : 's=' + SIZE + '&t=' + DURATION);
+    if (DAILY) location.href = 'pag2.html?m=daily';
+    else location.href = 'pag2.html?' + (SURVIVAL ? 'm=surv' : 's=' + SIZE + '&t=' + DURATION);
 });
 
 // ---------- Start ----------

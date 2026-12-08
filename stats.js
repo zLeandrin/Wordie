@@ -58,6 +58,9 @@
             bestClassic: 0,
             bestSurv: 0,
             bestSurvRound: 0,
+            bestChain: 0,
+            bestEclipse: 0,
+            bestEclipseTurn: 0,
             longestWord: '',
             longestDisplay: '',
             dailyStreak: 0,
@@ -133,6 +136,18 @@
             if (score >= 20 || round >= 3) return 'B';
             return 'C';
         }
+        if (mode === 'eclipse') {
+            if (score >= 80 || round >= 20) return 'S';
+            if (score >= 45 || round >= 13) return 'A';
+            if (score >= 20 || round >= 7) return 'B';
+            return 'C';
+        }
+        if (mode === 'chain') {
+            if (score >= 45) return 'S';
+            if (score >= 26) return 'A';
+            if (score >= 12) return 'B';
+            return 'C';
+        }
         if (maxPts > 0) {
             const timeFactor = Math.max(0.2, Math.min(1, (duration || 180) / 180));
             const pct = score / (maxPts * timeFactor);
@@ -157,6 +172,11 @@
         if (mode === 'surv') {
             if (score > s.bestSurv) s.bestSurv = score;
             if (round > s.bestSurvRound) s.bestSurvRound = round;
+        } else if (mode === 'chain') {
+            if (score > s.bestChain) s.bestChain = score;
+        } else if (mode === 'eclipse') {
+            if (score > s.bestEclipse) s.bestEclipse = score;
+            if (round > s.bestEclipseTurn) s.bestEclipseTurn = round;
         } else {
             if (score > s.bestClassic) s.bestClassic = score;
         }

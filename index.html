@@ -48,8 +48,10 @@
             <button type="submit" class="btn primary">Iniciar jogo</button>
         </form>
 
-        <div class="menu-secondary">
-            <button type="button" class="btn" id="daily-btn">Desafio do dia</button>
+        <button type="button" class="btn daily-btn" id="daily-btn">Desafio do dia · 4×4 · 3m</button>
+
+        <div class="menu-secondary menu-even">
+            <button type="button" class="btn ghost" id="dossier-btn">Dossiê</button>
             <button type="button" class="btn ghost" id="rules-btn">Regras</button>
         </div>
         <button type="button" class="btn ghost hidden" id="install-btn">Instalar no aparelho</button>
@@ -64,6 +66,7 @@
                 <li>Cada peça só pode ser usada uma vez por palavra. Voltar para a peça anterior desfaz o último passo.</li>
                 <li>Mínimo de <b>3 letras</b>. Plurais e verbos conjugados valem; acentos e ç aparecem automaticamente (ACO → AÇO).</li>
                 <li><b>Pontos:</b> 3–4 letras = 1 · 5 = 2 · 6 = 3 · 7 = 5 · 8+ = 11</li>
+                <li><b>Desafio do dia:</b> grade 4×4 e 3 minutos fixos para todos. Apenas a 1ª tentativa conta como resultado oficial e soma na sua sequência diária.</li>
                 <li><b>Sobrevivência:</b> comece com 30s. Cada palavra dá tempo (3–4 letras +2s, 5 +4s, 6 +6s, 7+ +10s). Acertos seguidos multiplicam o bônus (3 seguidos ×1,5; 6 seguidos ×2). Palavra inválida ou repetida só quebra a sequência. Ao completar a meta da rodada a grade muda e cresce: 4×4, depois 5×5, depois 6×6.</li>
                 <li><b>Corrente:</b> 90s em grade 5×5. Cada nova palavra deve começar na <b>última peça</b> da palavra anterior (âncora). Você começa com 3 cargas de <b>Salto</b> para reposicionar (+1 carga a cada palavra de 6+ letras).</li>
                 <li><b>Eclipse / Tártaro:</b> sem cronômetro (por turnos, grade 5×5). Letras usadas somem e novas caem do topo. Peças <b>Sombra</b> surgem no topo e descem a cada turno — destrua-as formando palavras antes que rompam a base! Palavras de 6+ letras purificam Sombras vizinhas.</li>
@@ -73,7 +76,54 @@
         </div>
     </dialog>
 
+    <dialog id="dossier">
+        <div class="dialog-inner">
+            <span class="brand-tag">ESTATÍSTICAS LOCAIS</span>
+            <h2>Dossiê</h2>
+            <div class="stat-grid">
+                <div class="stat-box"><span class="stat-label">Partidas</span><strong id="st-games">0</strong></div>
+                <div class="stat-box"><span class="stat-label">Sequência diária</span><strong id="st-streak">0d</strong><small id="st-streak-best">melhor: 0d</small></div>
+                <div class="stat-box"><span class="stat-label">Recorde Clássico</span><strong id="st-classic">0</strong><small>pts</small></div>
+                <div class="stat-box"><span class="stat-label">Sobrevivência</span><strong id="st-surv">0</strong><small id="st-surv-round">rodada 0</small></div>
+            </div>
+            <div class="stat-highlight">
+                <span class="stat-label">Maior palavra encontrada</span>
+                <strong id="st-longest">—</strong>
+            </div>
+            <div class="vocab-box">
+                <div class="vocab-head">
+                    <span class="stat-label">Vocabulário descoberto</span>
+                    <span id="st-vocab-pct" class="vocab-pct">0%</span>
+                </div>
+                <div class="progress"><div id="st-vocab-fill" class="progress-fill"></div></div>
+                <p id="st-vocab-num" class="vocab-num">0 de 71.824 palavras únicas</p>
+            </div>
+            <form method="dialog"><button class="btn primary">Fechar</button></form>
+        </div>
+    </dialog>
+
+    <dialog id="daily-dialog">
+        <div class="dialog-inner daily-summary">
+            <span class="brand-tag" id="dd-date">DESAFIO DO DIA</span>
+            <div class="rank-row">
+                <div id="dd-rank" class="rank-badge rank-C">C</div>
+                <div>
+                    <p class="end-score"><span id="dd-score">0</span> <small>PTS</small></p>
+                    <p id="dd-meta" class="end-summary"></p>
+                </div>
+            </div>
+            <p class="daily-note">Resultado oficial da 1ª tentativa de hoje. Você pode compartilhar sem spoilers ou jogar novamente como treino.</p>
+            <div class="end-actions">
+                <button type="button" id="dd-share" class="btn primary">Compartilhar resultado</button>
+                <a href="pag2.html?m=daily" class="btn">Jogar treino</a>
+                <form method="dialog" style="width:100%;display:flex;justify-content:center;"><button class="btn ghost">Fechar</button></form>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="stats.js"></script>
     <script>
+        const S = window.WordieStats;
         const form = document.getElementById('start-form');
         const modeVal = () => new FormData(form).get('m');
         const MODE_DESC = {
@@ -112,6 +162,9 @@
             bestEl.textContent = b ? 'RECORDE // ' + b + ' PTS' : '';
         };
         const syncMode = () => {
+            const surv = isSurv();
+            ['opt-grid', 'opt-time'].forEach((id) => document.getElementById(id).classList.toggle('hidden', surv));
+            document.getElementById('surv-desc').classList.toggle('hidden', !surv);
             const m = modeVal();
             const isClassic = m === 'c';
             ['opt-grid', 'opt-time', 'daily-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isClassic));
@@ -122,15 +175,77 @@
         };
         form.addEventListener('change', syncMode);
         syncMode();
+
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             location.href = 'pag2.html?' + opts();
         });
-        document.getElementById('daily-btn').addEventListener('click', () => {
-            const d = new Date();
-            const pad = (n) => String(n).padStart(2, '0');
-            location.href = 'pag2.html?' + opts() + '&c=D' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+
+        // ---------- Desafio do Dia padronizado ----------
+        const dailyBtn = document.getElementById('daily-btn');
+        const dailyDialog = document.getElementById('daily-dialog');
+        const today = S.todayKey();
+        const dailyRes = S.getDailyResult(today);
+        const activeStreak = S.getActiveDailyStreak();
+
+        if (dailyRes) {
+            dailyBtn.classList.add('done');
+            dailyBtn.textContent = `Desafio do dia ✓ · Rank ${dailyRes.rank} · ${dailyRes.score} pts`;
+        } else {
+            dailyBtn.textContent = activeStreak > 0
+                ? `Desafio do dia · 4×4 · 3m · ${activeStreak}d`
+                : 'Desafio do dia · 4×4 · 3m';
+        }
+
+        dailyBtn.addEventListener('click', () => {
+            if (!dailyRes) {
+                location.href = 'pag2.html?m=daily';
+                return;
+            }
+            document.getElementById('dd-date').textContent = `DESAFIO ${S.formatDateBR(dailyRes.date)}`;
+            const rk = document.getElementById('dd-rank');
+            rk.textContent = dailyRes.rank;
+            rk.className = 'rank-badge rank-' + dailyRes.rank;
+            document.getElementById('dd-score').textContent = dailyRes.score;
+            document.getElementById('dd-meta').textContent =
+                `${dailyRes.words} palavras` + (activeStreak ? ` · ${activeStreak}d seguidos` : '');
+            dailyDialog.showModal();
         });
+
+        document.getElementById('dd-share').addEventListener('click', async () => {
+            if (!dailyRes) return;
+            const baseUrl = location.origin + location.pathname.replace(/index\.html$/, '');
+            const text = S.formatDailyShare(dailyRes, activeStreak, baseUrl + 'pag2.html?m=daily');
+            try {
+                if (navigator.share) await navigator.share({ text });
+                else { await navigator.clipboard.writeText(text); document.getElementById('dd-share').textContent = 'Copiado! ✓'; }
+            } catch { /* cancelado */ }
+        });
+
+        // ---------- Dossiê / Estatísticas ----------
+        const dossier = document.getElementById('dossier');
+        document.getElementById('dossier-btn').addEventListener('click', () => {
+            const st = S.getStats();
+            const streak = S.getActiveDailyStreak(st);
+            const vocab = S.getVocabCount();
+            const totalDict = st.dictSize || 71824;
+            const pct = Math.min(100, (vocab / totalDict) * 100);
+
+            document.getElementById('st-games').textContent = st.games.toLocaleString('pt-BR');
+            document.getElementById('st-streak').textContent = `${streak}d`;
+            document.getElementById('st-streak-best').textContent = `melhor: ${st.dailyBestStreak}d`;
+            document.getElementById('st-classic').textContent = st.bestClassic.toLocaleString('pt-BR');
+            document.getElementById('st-surv').textContent = st.bestSurv.toLocaleString('pt-BR');
+            document.getElementById('st-surv-round').textContent = `rodada ${st.bestSurvRound}`;
+            document.getElementById('st-longest').textContent = st.longestDisplay
+                ? `${st.longestDisplay} (${st.longestWord.length} letras)` : '—';
+            document.getElementById('st-vocab-pct').textContent = pct.toFixed(pct < 1 && vocab > 0 ? 2 : 1) + '%';
+            document.getElementById('st-vocab-fill').style.width = (vocab > 0 ? Math.max(1.5, pct) : 0) + '%';
+            document.getElementById('st-vocab-num').textContent =
+                `${vocab.toLocaleString('pt-BR')} de ${totalDict.toLocaleString('pt-BR')} palavras únicas`;
+            dossier.showModal();
+        });
+
         const rules = document.getElementById('rules');
         document.getElementById('rules-btn').addEventListener('click', () => rules.showModal());
 

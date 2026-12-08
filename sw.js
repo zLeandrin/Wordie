@@ -4,6 +4,7 @@ const ASSETS = [
     'index.html',
     'pag2.html',
     'style.css',
+    'stats.js',
     'duel.js',
     'game.js',
     'palavras.txt',

@@ -5,6 +5,7 @@ const ASSETS = [
     'pag2.html',
     'style.css',
     'stats.js',
+    'duel.js',
     'game.js',
     'palavras.txt',
     'manifest.json',

@@ -19,9 +19,24 @@
             <a href="index.html" id="exit-btn" class="hud-icon" aria-label="Voltar ao menu" title="Menu">✕</a>
             <div class="hud-item"><span class="hud-label">Grade</span><span id="code">----</span></div>
             <div class="hud-item"><span class="hud-label">Tempo</span><span id="timer">3:00</span></div>
+            <a href="index.html" class="hud-icon" aria-label="Voltar ao menu" title="Menu">✕</a>
+            <div class="hud-item"><span class="hud-label" id="hud-left-label">Grade</span><span id="code">----</span></div>
+            <div class="hud-item"><span class="hud-label" id="hud-mid-label">Tempo</span><span id="timer">3:00</span></div>
             <div class="hud-item"><span class="hud-label">Pontos</span><span id="score">0</span></div>
             <button type="button" id="sound-btn" class="hud-icon" aria-label="Alternar som" title="Som">♪</button>
         </header>
+
+        <div id="duel-bar" class="duel-bar hidden">
+            <div class="duel-scores">
+                <span>VOCÊ <b id="duel-me">0</b></span>
+                <span class="duel-vs">VS FANTASMA</span>
+                <span><b id="duel-ghost">0</b></span>
+            </div>
+            <div class="duel-track">
+                <div id="duel-fill-me" class="duel-fill me"></div>
+                <div id="duel-fill-ghost" class="duel-fill ghost"></div>
+            </div>
+        </div>
 
         <div id="survival-bar" class="survival-bar hidden">
             <div class="progress"><div id="progress-fill" class="progress-fill"></div></div>
@@ -29,6 +44,22 @@
                 <span id="streak" class="streak">SEQ ×1</span>
                 <span id="gain" class="gain"></span>
                 <button type="button" id="skip-btn" class="skip">Pular grade</button>
+            </div>
+        </div>
+
+        <div id="chain-bar" class="survival-bar hidden">
+            <div class="meta">
+                <span id="chain-info" class="streak">CORRENTE 0</span>
+                <span id="chain-gain" class="gain"></span>
+                <button type="button" id="jump-btn" class="skip jump-btn">Salto (3)</button>
+            </div>
+        </div>
+
+        <div id="eclipse-bar" class="survival-bar hidden">
+            <div class="meta">
+                <span id="eclipse-info" class="streak">TÁRTARO</span>
+                <span id="eclipse-gain" class="gain"></span>
+                <span id="eclipse-alert" class="eclipse-alert">TOPO → BASE</span>
             </div>
         </div>
 
@@ -60,12 +91,14 @@
                 <p class="end-score"><span id="end-score">0</span> <small>PTS</small></p>
             </div>
             <p id="end-summary" class="end-summary"></p>
+            <div id="duel-result" class="duel-result hidden"></div>
             <ul id="end-list" class="end-list"></ul>
             <div id="end-missed-wrap" class="missed-wrap hidden">
                 <h3>Ficaram na grade</h3>
                 <ul id="end-missed" class="end-list missed"></ul>
             </div>
             <div class="end-actions">
+                <button id="duel-btn" class="btn primary hidden">Desafiar amigo (Fantasma)</button>
                 <button id="share-btn" class="btn primary">Compartilhar resultado</button>
                 <button id="again-btn" class="btn">Nova partida</button>
                 <a href="index.html" class="btn ghost">Menu</a>
@@ -86,6 +119,7 @@
     </dialog>
 
     <script src="stats.js"></script>
+    <script src="duel.js"></script>
     <script src="game.js"></script>
 </body>
 </html>

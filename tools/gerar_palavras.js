@@ -9,7 +9,7 @@
 // Saida: palavras.txt  -> uma palavra por linha, sem acento. Se existe forma acentuada
 //        comum, vem depois de um TAB (ex.: "aco<TAB>aço"), usada para o feedback no jogo.
 //
-// Alem da lista base, gera conjugacoes regulares (-ar/-er/-ir), verbos irregulares comuns,
+// Alem da lista base, gera conjugacoes regulares (-ar/-er/-ir, -ear, -oer, MARIO), verbos irregulares comuns,
 // flexoes regulares de genero/adverbio (-mente) e plurais validados pelas frequencias.
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +19,41 @@ const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 
 const base = read('palavras_base.txt').filter(Boolean);
 const baseSet = new Set(base);
-const words = new Set(base);
+
+// ---------- frequencias ----------
+const freq = new Map();          // palavra sem acento -> contagem total
+const variants = new Map();      // palavra sem acento -> Map(forma original -> contagem)
+const ptChars = /^[a-záéíóúâêôãõç]+$/;
+const modOrtho = (w) => w
+    .replace(/ü/g, 'u')
+    .replace(/([éó])ia(s?)$/, (_, v, s) => (v === 'é' ? 'e' : 'o') + 'ia' + s)
+    .replace(/ôo(s?)$/, 'oo$1')
+    .replace(/êem$/, 'eem');
+
+for (const l of read('freq_raw.txt')) {
+    const [w, c] = l.split(' ');
+    if (!w || !/^[a-z\u00e0-\u00fc]+$/.test(w)) continue;
+    const x = norm(w), n = Number(c);
+    if (!/^[a-z]+$/.test(x)) continue;
+    freq.set(x, (freq.get(x) || 0) + n);
+    const cleanW = modOrtho(w);
+    if (ptChars.test(cleanW)) {
+        if (!variants.has(x)) variants.set(x, new Map());
+        variants.get(x).set(cleanW, (variants.get(x).get(cleanW) || 0) + n);
+    }
+}
+const en = new Map();
+if (exists('freq_en_raw.txt')) {
+    for (const l of read('freq_en_raw.txt')) {
+        const [w, c] = l.split(' ');
+        if (w && /^[a-z]+$/.test(w)) en.set(w, Number(c));
+    }
+}
+const listFile = (f) => new Set(exists(f) ? read(f).map((s) => s.trim()).filter(Boolean) : []);
+const extras = listFile('extras.txt');
+const blocked = listFile('bloqueadas.txt');
+const accentsOverride = new Map();
+for (const acc of listFile('acentos.txt')) accentsOverride.set(norm(acc), acc);
 
 // ---------- conjugacao regular (sem acento) ----------
 const E = {
@@ -36,34 +70,43 @@ const E = {
 const FUT = ['ei','as','a','emos','eis','ao'];   // infinitivo + ...
 const COND = ['ia','ias','iamos','ieis','iam'];  // infinitivo + ...
 const FUTSUBJ = ['es','mos','des','em'];         // infinitivo + ...
+const RHIZ_AR = new Set(['o','as','a','am','e','es','em']);
+const VOS_RARE = /(ais|eis|is|astes|estes|istes|aveis|ieis|areis|ereis|ireis|asseis|esseis|isseis|ardes|erdes|irdes)$/;
 
-function stems(stem, type, ending) {
+const countCedilla = (w) => {
+    const v = variants.get(w);
+    if (!v) return { ced: 0, plain: 0 };
+    let ced = 0, plain = 0;
+    for (const [k, cnt] of v.entries()) {
+        if (k.includes('ç')) ced += cnt;
+        else plain += cnt;
+    }
+    return { ced, plain };
+};
+
+function stems(inf, stem, type, ending) {
     if (type === 'ar' && ending[0] === 'e') {
-        if (stem.endsWith('c')) return [stem, stem.slice(0, -1) + 'qu']; // tocar -> toque; abracar -> abrace
-        if (stem.endsWith('g')) return [stem + 'u'];                     // pagar -> pague
+        if (stem.endsWith('c')) {
+            const a = countCedilla(inf), b = countCedilla(stem + 'ou'), c = countCedilla(stem + 'ando');
+            const ced = a.ced + b.ced + c.ced;
+            const plain = a.plain + b.plain + c.plain;
+            const out = [];
+            if (plain > 0 || ced === 0) out.push(stem.slice(0, -1) + 'qu'); // trocar -> troque
+            if (ced >= 3 && ced >= plain * 0.05) out.push(stem);             // abracar -> abrace, troco/trocar -> troce
+            return out.length ? out : [stem.slice(0, -1) + 'qu'];
+        }
+        if (stem.endsWith('g')) return [stem + 'u']; // pagar -> pague
     }
     if (type !== 'ar' && (ending[0] === 'o' || ending[0] === 'a')) {
-        if (stem.endsWith('g')) return [stem.slice(0, -1) + 'j'];        // proteger -> proteja
-        if (stem.endsWith('gu')) return [stem.slice(0, -2) + 'g'];       // distinguir -> distinga
+        if (stem.endsWith('g')) return [stem.slice(0, -1) + 'j'];  // proteger -> proteja
+        if (stem.endsWith('gu')) return [stem.slice(0, -2) + 'g']; // distinguir -> distinga
     }
     return [stem];
 }
 
-let verbs = 0;
-for (const inf of base) {
-    const m = inf.match(/^([a-z]{2,})(ar|er|ir)$/);
-    if (!m) continue;
-    const [, stem, type] = m;
-    verbs++;
-    for (const e of E[type]) for (const s of stems(stem, type, e)) words.add(s + e);
-    for (const e of FUT) words.add(inf + e);
-    for (const e of COND) words.add(inf + e);
-    for (const e of FUTSUBJ) words.add(inf + e);
-}
-
 // ---------- verbos irregulares e radicais curtos ----------
 const persInf = (inf) => [inf, inf + 'es', inf + 'mos', inf + 'em'];
-const IRR_VERBS = [
+const IRR_LIST = [
     // ser
     ...persInf('ser'),
     'sou','es','somos','sao','era','eras','eramos','eram','fui','foste','foi','fomos','foram','fora','foras','foramos',
@@ -73,7 +116,7 @@ const IRR_VERBS = [
     ...persInf('estar'),
     'estou','estas','esta','estamos','estao','estava','estavas','estavamos','estavam',
     'estive','estiveste','esteve','estivemos','estiveram','estivera',
-    'estarei','estaras','estara','estaremos','estarao','estaria','estariam',
+    'estarei','estaras','estara','estaremos','estarao','estaria','estarias','estariamos','estariam',
     'esteja','estejas','estejamos','estejam','estivesse','estivesses','estivessemos','estivessem',
     'estiver','estiveres','estivermos','estiverem','estando','estado',
     // ter + compostos
@@ -132,7 +175,8 @@ const IRR_VERBS = [
     'quero','queres','quer','queremos','querem','queria','querias','queriamos','queriam',
     'quis','quiseste','quisemos','quiseram','quisera','quererei','querera','quereremos','quererao',
     'quereria','quereriam','queira','queiras','queiramos','queiram',
-    'quisesse','quisesses','quisessemos','quisessem','quiser','quiseres','quisermos','quiserem','querendo','querido',
+    'quisesse','quisesses','quisessemos','quisessem','quiser','quiseres','quisermos','quiserem',
+    'querendo','querido','querida','queridos','queridas',
     ...persInf('requerer'),
     'requeiro','requeres','requer','requeremos','requerem','requeria','requeri','requereu','requereram','requeira','requeiram','requerendo','requerido',
     // saber
@@ -177,6 +221,12 @@ const IRR_VERBS = [
         p+'rio',p+'ris',p+'ri',p+'rimos',p+'riem',p+'ria',p+'ri',p+'riste',p+'riu',p+'riram',p+'rira',
         p+'rirei',p+'riria',p+'riamos',p+'riam',p+'risse',p+'rindo',p+'rido',
     ]),
+    // roer, moer, doer, corroer (-oer)
+    ...['r','m','d','corr'].flatMap((p) => [
+        ...persInf(p + 'oer'),
+        p+'oo',p+'ois',p+'oi',p+'oemos',p+'oem',p+'oia',p+'oiam',p+'oi',p+'oestes',p+'oeu',p+'oeram',
+        p+'oa',p+'oas',p+'oamos',p+'oam',p+'oesse',p+'oendo',p+'oido',p+'oida',p+'oidos',p+'oidas',
+    ]),
     // trazer
     ...persInf('trazer'),
     'trago','trazes','traz','trazemos','trazem','trazia','trouxe','trouxeste','trouxemos','trouxeram',
@@ -190,8 +240,11 @@ const IRR_VERBS = [
     'valho','vales','vale','valemos','valem','valia','vali','valeu','valeram',
     'valerei','valera','valeria','valha','valhas','valhamos','valham','valesse','valendo','valido',
     ...persInf('perder'),
-    'perco','perdes','perde','perdemos','perdem','perdia','perdi','perdeu','perderam',
-    'perderei','perdera','perderia','perca','percas','percamos','percam','perdesse','perdendo','perdido','perdida','perdidos','perdidas',
+    'perco','perdes','perde','perdemos','perdem','perdia','perdias','perdiamos','perdiam',
+    'perdi','perdeste','perdeu','perdemos','perderam','perdera',
+    'perderei','perderas','perdera','perderemos','perderao','perderia','perderiamos','perderiam',
+    'perca','percas','percamos','percam','perdesse','perdessem','perder','perderes','perdermos','perderem',
+    'perdendo','perdido','perdida','perdidos','perdidas',
     ...['','des','im','ex'].flatMap((p) => [
         ...persInf(p + 'pedir'),
         p+'peco',p+'pedes',p+'pede',p+'pedimos',p+'pedem',p+'pedia',p+'pedi',p+'pediu',p+'pediram',
@@ -203,19 +256,25 @@ const IRR_VERBS = [
     ...persInf('ouvir'),
     'ouco','ouves','ouve','ouvimos','ouvem','ouvia','ouvi','ouviu','ouviram','ouvirei','ouvira','ouviria',
     'ouca','oucas','oucamos','oucam','ouvisse','ouvindo','ouvido','ouvida','ouvidos','ouvidas',
-    ...persInf('odiar'),
-    'odeio','odeias','odeia','odiamos','odeiam','odiava','odiei','odiou','odiaram','odiarei','odiara','odiaria',
-    'odeie','odeies','odeiem','odiasse','odiando','odiado','odiada','odiados','odiadas',
+    // MARIO (-iar: mediar, ansiar, remediar, incendiar, intermediar, odiar)
+    ...['medi','ansi','remedi','incendi','intermedi','odi'].flatMap((p) => [
+        ...persInf(p + 'ar'),
+        p.slice(0,-1)+'eio',p.slice(0,-1)+'eias',p.slice(0,-1)+'eia',p+'amos',p.slice(0,-1)+'eiam',
+        p+'ava',p+'avam',p+'ei',p+'aste',p+'ou',p+'aram',p+'ara',p+'aria',p+'ariam',
+        p.slice(0,-1)+'eie',p.slice(0,-1)+'eies',p+'emos',p.slice(0,-1)+'eiem',
+        p+'asse',p+'ando',p+'ado',p+'ada',p+'ados',p+'adas',
+    ]),
     // sair, cair, atrair..., construir/destruir, -duzir
     ...['s','c'].flatMap((p) => [
         ...persInf(p + 'air'),
-        p+'aio',p+'ais',p+'ai',p+'aimos',p+'aem',p+'aia',p+'ai',p+'aiste',p+'aiu',p+'airam',
-        p+'airei',p+'aira',p+'airia',p+'aia',p+'aiam',p+'aisse',p+'aindo',p+'aido',
+        p+'aio',p+'ais',p+'ai',p+'aimos',p+'aem',p+'aia',p+'aiste',p+'aiu',p+'airam',
+        p+'airei',p+'airas',p+'aira',p+'airemos',p+'airao',p+'airia',p+'airiamos',p+'airiam',
+        p+'aiam',p+'aisse',p+'aindo',p+'aido',
     ]),
     ...['a','dis','con','ex','re','sub'].flatMap((p) => [
         ...persInf(p + 'trair'),
-        p+'traio',p+'trais',p+'trai',p+'traimos',p+'traem',p+'traia',p+'trai',p+'traiu',p+'trairam',
-        p+'trairei',p+'traia',p+'traiam',p+'traisse',p+'traindo',p+'traido',p+'traida',p+'traidos',p+'traidas',
+        p+'traio',p+'trais',p+'trai',p+'traimos',p+'traem',p+'traia',p+'traiu',p+'trairam',
+        p+'trairei',p+'traiam',p+'traisse',p+'traindo',p+'traido',p+'traida',p+'traidos',p+'traidas',
     ]),
     ...['con','de'].flatMap((p) => [
         ...persInf(p + 'struir'),
@@ -238,75 +297,112 @@ const IRR_VERBS = [
         p+'sinto',p+'sentes',p+'sente',p+'sentimos',p+'sentem',p+'sentia',p+'senti',p+'sentiu',p+'sentiram',
         p+'sinta',p+'sintas',p+'sintamos',p+'sintam',p+'sentisse',p+'sentindo',p+'sentido',p+'sentida',
     ]),
-    'minto','mentes','mente','minta','mintas','mintamos','mintam',
-    'sirvo','serves','serve','sirva','sirvas','sirvamos','sirvam',
+    ...persInf('mentir'),'minto','mentes','mente','mentimos','mentem','mentia','menti','mentiu','mentiram','minta','mintas','mintamos','mintam','mentindo','mentido',
+    ...persInf('servir'),'sirvo','serves','serve','servimos','servem','servia','servi','serviu','serviram','sirva','sirvas','sirvamos','sirvam','servindo','servido',
     ...['pre','re','con','di','in','trans'].flatMap((p) => [
         ...persInf(p + 'ferir'),
-        p+'firo',p+'feres',p+'fere',p+'ferimos',p+'ferem',p+'feria',p+'feri',p+'feriu',p+'feriram',
-        p+'fira',p+'firas',p+'firamos',p+'firam',p+'ferindo',p+'ferido',p+'ferida',
+        p+'firo',p+'feres',p+'fere',p+'ferimos',p+'ferem',p+'feria',p+'feriam',p+'feriria',p+'feririam',
+        p+'feri',p+'feriu',p+'feriram',p+'fira',p+'firas',p+'firamos',p+'firam',p+'ferindo',p+'ferido',p+'ferida',
     ]),
-    'firo','fira','firas','firam',
-    'sugiro','sugira','sugiras','sugiram',
+    ...persInf('ferir'),'firo','feres','fere','ferimos','ferem','feria','feri','feriu','feriram','fira','firas','firam','ferindo','ferido',
+    ...persInf('sugerir'),'sugiro','sugeres','sugere','sugerimos','sugerem','sugeria','sugeri','sugeriu','sugeriram','sugira','sugiras','sugiram','sugerindo','sugerido',
     ...['','in','re'].flatMap((p) => [
         ...persInf(p + 'vestir'),
-        p+'visto',p+'vestes',p+'veste',p+'vestimos',p+'vestem',p+'vista',p+'vistas',p+'vistam',p+'vestindo',p+'vestido',
+        p+'visto',p+'vestes',p+'veste',p+'vestimos',p+'vestem',p+'vestia',p+'vesti',p+'vestiu',p+'vestiram',
+        p+'vista',p+'vistas',p+'vistam',p+'vestindo',p+'vestido',p+'vestida',
     ]),
-    'repito','repita','repitas','repitam',
-    'compito','compita','compitas','compitam',
-    'divirto','divirta','divirtas','divirtam',
-    'durmo','durma','durmas','durmamos','durmam',
+    ...persInf('repetir'),'repito','repetes','repete','repetimos','repetem','repetia','repeti','repetiu','repita','repitas','repitam','repetindo','repetido',
+    ...persInf('competir'),'compito','competes','compete','competimos','competem','compita','compitas','compitam','competindo','competido',
+    ...persInf('divertir'),'divirto','divertes','diverte','divertimos','divertem','divirta','divirtas','divirtam','divertindo','divertido',
+    ...persInf('dormir'),'durmo','dormes','dorme','dormimos','dormem','dormia','dormi','dormiu','dormiram','durma','durmas','durmamos','durmam','dormindo','dormido',
     ...['','des','en','re'].flatMap((p) => [
         ...persInf(p + 'cobrir'),
         p+'cubro',p+'cobres',p+'cobre',p+'cobrimos',p+'cobrem',p+'cobria',p+'cobri',p+'cobriu',p+'cobriram',
         p+'cubra',p+'cubras',p+'cubramos',p+'cubram',p+'cobrisse',p+'cobrindo',
         p+'coberto',p+'coberta',p+'cobertos',p+'cobertas',
     ]),
-    'subo','sobes','sobe','suba','subas','subam',
+    ...persInf('subir'),'subo','sobes','sobe','subimos','subem','subia','subi','subiu','subiram','suba','subas','subam','subindo','subido',
     ...['','con','as','pre','re'].flatMap((p) => [
         ...persInf(p + 'sumir'),
-        p+'sumo',p+'somes',p+'some',p+'sumimos',p+'sumem',p+'suma',p+'sumas',p+'sumam',p+'sumindo',p+'sumido',
+        p+'sumo',p+'somes',p+'some',p+'sumimos',p+'sumem',p+'sumia',p+'sumi',p+'sumiu',p+'sumiram',
+        p+'suma',p+'sumas',p+'sumam',p+'sumindo',p+'sumido',p+'sumida',
     ]),
-    'fujo','foges','foge','fuja','fujas','fujam',
+    ...persInf('fugir'),'fujo','foges','foge','fugimos','fugem','fugia','fugi','fugiu','fugiram','fuja','fujas','fujam','fugindo','fugido',
 ];
-for (const w of IRR_VERBS) words.add(w);
 
-// ---------- frequencias ----------
-const freq = new Map();          // palavra sem acento -> contagem total
-const variants = new Map();      // palavra sem acento -> Map(forma original -> contagem)
-const ptChars = /^[a-záéíóúâêôãõç]+$/;
-const modOrtho = (w) => w
-    .replace(/ü/g, 'u')
-    .replace(/([éó])ia(s?)$/, (_, v, s) => (v === 'é' ? 'e' : 'o') + 'ia' + s)
-    .replace(/ôo(s?)$/, 'oo$1')
-    .replace(/êem$/, 'eem');
+const IRREGULAR_INFINITIVES = new Set([
+    'ser','estar','haver','ir','vir','convir','intervir','provir','advir',
+    'ter','manter','conter','obter','deter','reter','entreter',
+    'fazer','desfazer','refazer','satisfazer',
+    'dizer','predizer','contradizer','bendizer','maldizer',
+    'poder','querer','requerer','quer','saber','ver','prever','rever','dar',
+    'por','propor','dispor','impor','compor','expor','supor','repor','opor',
+    'ler','crer','rir','sorrir','roer','moer','doer','corroer','trazer','caber','valer',
+    'perder','pedir','despedir','impedir','expedir','medir','ouvir',
+    'mediar','ansiar','remediar','incendiar','intermediar','odiar',
+    'sair','cair','atrair','distrair','contrair','extrair','retrair','subtrair',
+    'construir','destruir','produzir','conduzir','traduzir','reduzir','seduzir','introduzir','induzir','deduzir',
+]);
+const STEM_CHANGING_IR = new Set([
+    'seguir','conseguir','perseguir','prosseguir','sentir','consentir','pressentir','ressentir',
+    'mentir','servir','preferir','referir','conferir','diferir','inferir','transferir','ferir','sugerir',
+    'vestir','investir','revestir','repetir','competir','divertir','dormir',
+    'cobrir','descobrir','encobrir','recobrir','subir','sumir','consumir','assumir','presumir','resumir','fugir',
+]);
+const SKIP_STEM_CHANGE = new Set(['o','es','e','em','a','as','amos','am']);
 
-for (const l of read('freq_raw.txt')) {
-    const [w, c] = l.split(' ');
-    if (!w || !/^[a-z\u00e0-\u00fc]+$/.test(w)) continue;
-    const x = norm(w), n = Number(c);
-    if (!/^[a-z]+$/.test(x)) continue;
-    freq.set(x, (freq.get(x) || 0) + n);
-    const cleanW = modOrtho(w);
-    if (ptChars.test(cleanW)) {
-        if (!variants.has(x)) variants.set(x, new Map());
-        variants.get(x).set(cleanW, (variants.get(x).get(cleanW) || 0) + n);
+const NON_VERBS = new Set([
+    'eter','ester','super','inter','acer','azer','hadar','tamar','sonar','polar','solar','lunar','altar','bazar',
+    'radar','laser','poster','master','pier','omar','emir','amir','tsar','boer','adar','maar','omer',
+]);
+const isRealVerb = (inf) => {
+    if (NON_VERBS.has(inf) || blocked.has(inf)) return false;
+    const m = inf.match(/^([a-z]{2,})(ar|er|ir)$/);
+    if (!m) return false;
+    const [, stem, type] = m;
+    const past3 = stem + (type === 'ar' ? 'ou' : type === 'er' ? 'eu' : 'iu');
+    const ger = stem + (type === 'ar' ? 'ando' : type === 'er' ? 'endo' : 'indo');
+    const p = freq.get(past3) || 0, g = freq.get(ger) || 0;
+    if ((en.get(inf) || 0) > (freq.get(inf) || 0) * 2) return false;
+    return (p > 0 && g > 0) || p >= 10 || g >= 10 || (p + g >= 3 && (freq.get(inf) || 0) >= 30);
+};
+
+const words = new Set([...base, ...IRR_LIST]);
+const verbConjMap = new Map(); // infinitive -> array de formas conjugadas
+let verbs = 0;
+
+for (const inf of base) {
+    if (IRREGULAR_INFINITIVES.has(inf)) continue;
+    const m = inf.match(/^([a-z]{2,})(ar|er|ir)$/);
+    if (!m) continue;
+    const [, stem, type] = m;
+    verbs++;
+    const forms = [];
+    const isEar = inf.endsWith('ear');
+    const isStemIr = STEM_CHANGING_IR.has(inf);
+    const isCobrir = inf.endsWith('cobrir');
+    for (const e of E[type]) {
+        if (isStemIr && (SKIP_STEM_CHANGE.has(e) || (isCobrir && /^id[ao]s?$/.test(e)))) continue;
+        if (isEar && RHIZ_AR.has(e)) {
+            const w = stem + 'i' + e; // passear -> passeio, passeia, passeie...
+            words.add(w);
+            forms.push(w);
+            continue;
+        }
+        for (const s of stems(inf, stem, type, e)) {
+            const w = s + e;
+            words.add(w);
+            forms.push(w);
+        }
     }
+    for (const e of FUT) { words.add(inf + e); forms.push(inf + e); }
+    for (const e of COND) { words.add(inf + e); forms.push(inf + e); }
+    for (const e of FUTSUBJ) { words.add(inf + e); forms.push(inf + e); }
+    verbConjMap.set(inf, forms);
 }
-const en = new Map();
-if (exists('freq_en_raw.txt')) {
-    for (const l of read('freq_en_raw.txt')) {
-        const [w, c] = l.split(' ');
-        if (w && /^[a-z]+$/.test(w)) en.set(w, Number(c));
-    }
-}
-const listFile = (f) => new Set(exists(f) ? read(f).map((s) => s.trim()).filter(Boolean) : []);
-const extras = listFile('extras.txt');
-const blocked = listFile('bloqueadas.txt');
-const accentsOverride = new Map();
-for (const acc of listFile('acentos.txt')) accentsOverride.set(norm(acc), acc);
 
 // limiar de frequencia por tamanho (palavras curtas sao mais ambiguas: siglas, nomes...)
-const minFreq = (n) => (n <= 4 ? 400 : n === 5 ? 100 : n <= 7 ? 30 : 5);
+const minFreq = (n) => (n <= 3 ? 400 : n === 4 ? 200 : n === 5 ? 100 : n <= 7 ? 30 : 5);
 // palavra mais comum em ingles do que em portugues sai (mais folga para palavras longas)
 const okLang = (w) => (en.get(w) || 0) <= (freq.get(w) || 0) * (w.length <= 4 ? 1 : 3);
 const acceptedBase = (w) =>
@@ -314,6 +410,32 @@ const acceptedBase = (w) =>
     (extras.has(w) || ((freq.get(w) || 0) >= minFreq(w.length) && okLang(w)));
 
 const pass1 = new Set([...words, ...[...extras].filter((w) => /^[a-z]{3,16}$/.test(w))].filter(acceptedBase));
+
+// Verbos curtos reais de 4 letras (coar, piar, miar, zuar, fiar, cear...)
+for (const inf of base) {
+    if (inf.length === 4 && !pass1.has(inf) && isRealVerb(inf) && (freq.get(inf) || 0) >= 40 && okLang(inf)) {
+        pass1.add(inf);
+    }
+}
+
+// Conjugacoes de verbos reais aceitos (gela, sara, roi, moo, coa...)
+const okVerbConj = (w) => {
+    const pf = freq.get(w) || 0, ef = en.get(w) || 0;
+    return pf >= 15 && (okLang(w) || ef <= pf * 15);
+};
+for (const inf of base) {
+    if (!pass1.has(inf) || !isRealVerb(inf)) continue;
+    const forms = verbConjMap.get(inf);
+    if (!forms) continue;
+    for (const w of forms) {
+        if (w.length < 3 || w.length > 16 || blocked.has(w) || pass1.has(w) || VOS_RARE.test(w)) continue;
+        if (okVerbConj(w)) pass1.add(w);
+    }
+}
+for (const w of IRR_LIST) {
+    if (w.length < 3 || w.length > 16 || blocked.has(w) || pass1.has(w) || VOS_RARE.test(w)) continue;
+    if (okVerbConj(w)) pass1.add(w);
+}
 
 // ---------- genero (-o/-a, -um/-uma, -or/-ora) e adverbios (-mente) de palavras aceitas ----------
 const singularSources = new Set();
@@ -345,7 +467,8 @@ const INVARIABLES = new Set([
     'nao','sim','com','sem','por','para','ate','entre','onde','aqui','ali','dali','agora','ontem','hoje',
     'amanha','quase','sempre','nunca','jamais','talvez','tudo','nada','algo','alguem','ninguem','quem',
     'que','isto','isso','aquilo','mim','num','dum','mil','cada','cima','mas','nem','sob','qual','cujo',
-    'lhes','nos','vos','consigo','atras','atraves','opa','eita','eca','epa','uau','ufa','alo','ola','etc',
+    'lhes','nos','vos','consigo','atras','atraves','tao','pre','una','gra','opa','eita','eca','epa','uau',
+    'ufa','alo','ola','etc',
 ]);
 const hasAccent = (w) => {
     if (accentsOverride.has(w)) return true;

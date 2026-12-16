@@ -63,9 +63,7 @@ loco
 mega
 tofu
 rana
-
 bales
-
 real
 face
 rude
@@ -123,3 +121,16 @@ varias
 ambos
 ambas
 consigo
+late
+erras
+sebo
+arme
+rema
+coce
+cocei
+use
+apite
+apitei
+coar
+adoto
+case

@@ -19643,6 +19643,7 @@ apisto
 apistograma
 apita
 apitacao
+apitar
 apitau
 apitavel
 apiterapia
@@ -134789,6 +134790,7 @@ ingenuamente
 ingenuar
 ingenuidade
 ingenuo
+ingerir
 ingerminavel
 ingestivo
 ingevao

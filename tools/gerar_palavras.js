@@ -99,7 +99,7 @@ function stems(inf, stem, type, ending) {
     }
     if (type !== 'ar' && (ending[0] === 'o' || ending[0] === 'a')) {
         if (stem.endsWith('g')) return [stem.slice(0, -1) + 'j'];  // proteger -> proteja
-        if (stem.endsWith('gu')) return [stem.slice(0, -2) + 'g']; // distinguir -> distinga
+        if (stem.endsWith('gu') && inf !== 'arguir' && inf !== 'redarguir') return [stem.slice(0, -2) + 'g']; // distinguir -> distinga
     }
     return [stem];
 }
@@ -271,7 +271,7 @@ const IRR_LIST = [
         p+'airei',p+'airas',p+'aira',p+'airemos',p+'airao',p+'airia',p+'airiamos',p+'airiam',
         p+'aiam',p+'aisse',p+'aindo',p+'aido',
     ]),
-    ...['a','dis','con','ex','re','sub'].flatMap((p) => [
+    ...['','a','dis','con','ex','re','sub'].flatMap((p) => [
         ...persInf(p + 'trair'),
         p+'traio',p+'trais',p+'trai',p+'traimos',p+'traem',p+'traia',p+'traiu',p+'trairam',
         p+'trairei',p+'traiam',p+'traisse',p+'traindo',p+'traido',p+'traida',p+'traidos',p+'traidas',
@@ -328,6 +328,31 @@ const IRR_LIST = [
         p+'suma',p+'sumas',p+'sumam',p+'sumindo',p+'sumido',p+'sumida',
     ]),
     ...persInf('fugir'),'fujo','foges','foge','fugimos','fugem','fugia','fugi','fugiu','fugiram','fuja','fujas','fujam','fugindo','fugido',
+    // novas alternancias vocalicas em -ir
+    ...persInf('engolir'),'engulo','engoles','engole','engolimos','engolem','engula','engulas','engulamos','engulam',
+    ...persInf('tossir'),'tusso','tosses','tosse','tossimos','tossem','tussa','tussas','tussamos','tussam',
+    ...persInf('cuspir'),'cuspo','cospes','cospe','cuspimos','cospem','cuspa','cuspas','cuspamos','cuspam',
+    ...['','s'].flatMap((p) => { const v = p ? 'sacud' : 'acud'; return [
+        ...persInf(v + 'ir'), v+'o', v.replace('u','o')+'es', v.replace('u','o')+'e', v+'imos', v.replace('u','o')+'em',
+        v+'a', v+'as', v+'amos', v+'am',
+    ]; }),
+    ...persInf('bulir'),'bulo','boles','bole','bulimos','bolem','bula','bulas','bulamos','bulam',
+    ...persInf('polir'),'pulo','pules','pule','polimos','polem','pula','pulas','pulamos','pulam',
+    ...['a','pro','re','trans'].flatMap((p) => [
+        ...persInf(p + 'gredir'),
+        p+'grido',p+'grides',p+'gride',p+'gredimos',p+'gridem',p+'grida',p+'gridas',p+'gridamos',p+'gridam',
+    ]),
+    ...persInf('prevenir'),'previno','prevines','previne','prevenimos','previnem','previna','previnas','previnamos','previnam',
+    ...persInf('aderir'),'adiro','aderes','adere','aderimos','aderem','adira','adiras','adiramos','adiram',
+    ...['','di','in'].flatMap((p) => [
+        ...persInf(p + 'gerir'),
+        p+'giro',p+'geres',p+'gere',p+'gerimos',p+'gerem',p+'gira',p+'giras',p+'giramos',p+'giram',
+    ]),
+    ...persInf('inserir'),'insiro','inseres','insere','inserimos','inserem','insira','insiras','insiramos','insiram',
+    ...['comp','imp','rep'].flatMap((p) => [
+        ...persInf(p + 'elir'),
+        p+'ilo',p+'eles',p+'ele',p+'elimos',p+'elem',p+'ila',p+'ilas',p+'ilamos',p+'ilam',
+    ]),
 ];
 
 const IRREGULAR_INFINITIVES = new Set([
@@ -335,12 +360,13 @@ const IRREGULAR_INFINITIVES = new Set([
     'ter','manter','conter','obter','deter','reter','entreter',
     'fazer','desfazer','refazer','satisfazer',
     'dizer','predizer','contradizer','bendizer','maldizer',
-    'poder','querer','requerer','quer','saber','ver','prever','rever','dar',
+    'poder','puder','querer','requerer','quer','quiser','saber','souber','ver','prever','rever','dar',
+    'fizer','tiver','estiver','houver','disser','trouxer','puser',
     'por','propor','dispor','impor','compor','expor','supor','repor','opor',
     'ler','crer','rir','sorrir','roer','moer','doer','corroer','trazer','caber','valer',
-    'perder','pedir','despedir','impedir','expedir','medir','ouvir',
+    'perder','pedir','despedir','impedir','expedir','medir','ouvir','arguir','redarguir',
     'mediar','ansiar','remediar','incendiar','intermediar','odiar',
-    'sair','cair','atrair','distrair','contrair','extrair','retrair','subtrair',
+    'sair','cair','trair','atrair','distrair','contrair','extrair','retrair','subtrair',
     'construir','destruir','produzir','conduzir','traduzir','reduzir','seduzir','introduzir','induzir','deduzir',
 ]);
 const STEM_CHANGING_IR = new Set([
@@ -348,8 +374,16 @@ const STEM_CHANGING_IR = new Set([
     'mentir','servir','preferir','referir','conferir','diferir','inferir','transferir','ferir','sugerir',
     'vestir','investir','revestir','repetir','competir','divertir','dormir',
     'cobrir','descobrir','encobrir','recobrir','subir','sumir','consumir','assumir','presumir','resumir','fugir',
+    'engolir','tossir','cuspir','acudir','sacudir','bulir','polir',
+    'agredir','progredir','regredir','transgredir','prevenir',
+    'aderir','gerir','digerir','ingerir','inserir','compelir','impelir','repelir',
 ]);
 const SKIP_STEM_CHANGE = new Set(['o','es','e','em','a','as','amos','am']);
+const CORE_E = {
+    ar: new Set(['o','as','a','amos','am','ava','avam','ei','ou','aram','e','es','emos','em','ando','ado','ada','ados','adas']),
+    er: new Set(['o','es','e','emos','em','ia','iam','i','eu','eram','a','as','amos','am','endo','ido','ida','idos','idas']),
+    ir: new Set(['o','es','e','imos','em','ia','iam','i','iu','iram','a','as','amos','am','indo','ido','ida','idos','idas']),
+};
 
 const NON_VERBS = new Set([
     'eter','ester','super','inter','acer','azer','hadar','tamar','sonar','polar','solar','lunar','altar','bazar',
@@ -366,9 +400,18 @@ const isRealVerb = (inf) => {
     if ((en.get(inf) || 0) > (freq.get(inf) || 0) * 2) return false;
     return (p > 0 && g > 0) || p >= 10 || g >= 10 || (p + g >= 3 && (freq.get(inf) || 0) >= 30);
 };
+const isCommonVerb = (inf) => {
+    if (!isRealVerb(inf)) return false;
+    const m = inf.match(/^([a-z]{2,})(ar|er|ir)$/);
+    if (!m) return false;
+    const [, stem, type] = m;
+    const past3 = stem + (type === 'ar' ? 'ou' : type === 'er' ? 'eu' : 'iu');
+    const ger = stem + (type === 'ar' ? 'ando' : type === 'er' ? 'endo' : 'indo');
+    return ((freq.get(past3) || 0) + (freq.get(ger) || 0) >= 20) || (freq.get(inf) || 0) >= 100;
+};
 
 const words = new Set([...base, ...IRR_LIST]);
-const verbConjMap = new Map(); // infinitive -> array de formas conjugadas
+const verbConjMap = new Map(); // infinitive -> array de { w, core }
 let verbs = 0;
 
 for (const inf of base) {
@@ -379,25 +422,34 @@ for (const inf of base) {
     verbs++;
     const forms = [];
     const isEar = inf.endsWith('ear');
+    const isUir = /[^gq]uir$/.test(inf);
     const isStemIr = STEM_CHANGING_IR.has(inf);
     const isCobrir = inf.endsWith('cobrir');
+    const coreSet = CORE_E[type];
     for (const e of E[type]) {
         if (isStemIr && (SKIP_STEM_CHANGE.has(e) || (isCobrir && /^id[ao]s?$/.test(e)))) continue;
+        const core = coreSet.has(e);
+        if (isUir && (e === 'e' || e === 'es')) {
+            const w = stem + (e === 'e' ? 'i' : 'is'); // incluir -> inclui, concluis (nao inclue)
+            words.add(w);
+            forms.push({ w, core });
+            continue;
+        }
         if (isEar && RHIZ_AR.has(e)) {
             const w = stem + 'i' + e; // passear -> passeio, passeia, passeie...
             words.add(w);
-            forms.push(w);
+            forms.push({ w, core });
             continue;
         }
         for (const s of stems(inf, stem, type, e)) {
             const w = s + e;
             words.add(w);
-            forms.push(w);
+            forms.push({ w, core });
         }
     }
-    for (const e of FUT) { words.add(inf + e); forms.push(inf + e); }
-    for (const e of COND) { words.add(inf + e); forms.push(inf + e); }
-    for (const e of FUTSUBJ) { words.add(inf + e); forms.push(inf + e); }
+    for (const e of FUT) { words.add(inf + e); forms.push({ w: inf + e, core: false }); }
+    for (const e of COND) { words.add(inf + e); forms.push({ w: inf + e, core: false }); }
+    for (const e of FUTSUBJ) { words.add(inf + e); forms.push({ w: inf + e, core: false }); }
     verbConjMap.set(inf, forms);
 }
 
@@ -418,23 +470,24 @@ for (const inf of base) {
     }
 }
 
-// Conjugacoes de verbos reais aceitos (gela, sara, roi, moo, coa...)
-const okVerbConj = (w) => {
-    const pf = freq.get(w) || 0, ef = en.get(w) || 0;
-    return pf >= 15 && (okLang(w) || ef <= pf * 15);
-};
+// Conjugacoes de verbos reais aceitos (gela, sara, roi, moo, coa, late, case, erras, apitei...)
 for (const inf of base) {
     if (!pass1.has(inf) || !isRealVerb(inf)) continue;
     const forms = verbConjMap.get(inf);
     if (!forms) continue;
-    for (const w of forms) {
+    const common = isCommonVerb(inf);
+    for (const { w, core } of forms) {
         if (w.length < 3 || w.length > 16 || blocked.has(w) || pass1.has(w) || VOS_RARE.test(w)) continue;
-        if (okVerbConj(w)) pass1.add(w);
+        const pf = freq.get(w) || 0;
+        const minP = (common && core && w.length >= 4) ? 3 : 15;
+        if (pf >= minP) pass1.add(w);
     }
 }
 for (const w of IRR_LIST) {
     if (w.length < 3 || w.length > 16 || blocked.has(w) || pass1.has(w) || VOS_RARE.test(w)) continue;
-    if (okVerbConj(w)) pass1.add(w);
+    const pf = freq.get(w) || 0;
+    const minP = w.length >= 4 ? 3 : 15;
+    if (pf >= minP) pass1.add(w);
 }
 
 // ---------- genero (-o/-a, -um/-uma, -or/-ora) e adverbios (-mente) de palavras aceitas ----------

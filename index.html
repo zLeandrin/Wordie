@@ -162,12 +162,9 @@
             bestEl.textContent = b ? 'RECORDE // ' + b + ' PTS' : '';
         };
         const syncMode = () => {
-            const surv = isSurv();
-            ['opt-grid', 'opt-time'].forEach((id) => document.getElementById(id).classList.toggle('hidden', surv));
-            document.getElementById('surv-desc').classList.toggle('hidden', !surv);
             const m = modeVal();
             const isClassic = m === 'c';
-            ['opt-grid', 'opt-time', 'daily-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isClassic));
+            ['opt-grid', 'opt-time'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isClassic));
             const descEl = document.getElementById('mode-desc');
             descEl.textContent = MODE_DESC[m] || '';
             descEl.classList.toggle('hidden', isClassic);

@@ -6,23 +6,27 @@
 
 const params = new URLSearchParams(location.search);
 const Stats = typeof WordieStats !== 'undefined' ? WordieStats : null;
-const SURVIVAL = params.get('m') === 'surv';
-const DAILY = !SURVIVAL && params.get('m') === 'daily';
+const Duel = typeof WordieDuel !== 'undefined' ? WordieDuel : null;
+const MODE = ['surv', 'daily', 'chain', 'eclipse'].includes(params.get('m')) ? params.get('m') : 'classic';
+const SURVIVAL = MODE === 'surv';
+const DAILY = MODE === 'daily';
+const CHAIN = MODE === 'chain';
+const ECLIPSE = MODE === 'eclipse';
 const DAILY_DATE = DAILY
     ? (/^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : (Stats ? Stats.todayKey() : ''))
     : '';
 const dailyWasDone = DAILY && Stats ? Boolean(Stats.getDailyResult(DAILY_DATE)) : false;
-let SIZE = SURVIVAL ? 4 : DAILY ? (Stats ? Stats.DAILY_SIZE : 4) : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
-const DURATION = SURVIVAL ? 30 : DAILY ? (Stats ? Stats.DAILY_DURATION : 180) : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180); // segundos
-const Duel = typeof WordieDuel !== 'undefined' ? WordieDuel : null;
-const MODE = ['surv', 'chain', 'eclipse'].includes(params.get('m')) ? params.get('m') : 'classic';
-const SURVIVAL = MODE === 'surv';
-const CHAIN = MODE === 'chain';
-const ECLIPSE = MODE === 'eclipse';
-const ghost = (!SURVIVAL && !ECLIPSE && Duel) ? Duel.decodeGhost(params.get('g')) : null;
+const ghost = (!SURVIVAL && !ECLIPSE && !DAILY && Duel) ? Duel.decodeGhost(params.get('g')) : null;
 
-let SIZE = SURVIVAL ? 4 : (CHAIN || ECLIPSE) ? 5 : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
-const DURATION = SURVIVAL ? 30 : CHAIN ? 90 : ECLIPSE ? 0 : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180);
+let SIZE = SURVIVAL ? 4
+    : DAILY ? (Stats ? Stats.DAILY_SIZE : 4)
+    : (CHAIN || ECLIPSE) ? 5
+    : ([4, 5, 6].includes(Number(params.get('s'))) ? Number(params.get('s')) : 4);
+const DURATION = SURVIVAL ? 30
+    : DAILY ? (Stats ? Stats.DAILY_DURATION : 180)
+    : CHAIN ? 90
+    : ECLIPSE ? 0
+    : ([30, 60, 90, 180].includes(Number(params.get('t'))) ? Number(params.get('t')) : 180);
 const MIN_LEN = 3;
 
 // ---- Sobrevivência ----
@@ -198,7 +202,6 @@ let dictSorted = null;   // array ordenado (para busca de prefixo no solver)
 let lastTickSec = null;  // evita repetir tique no mesmo segundo (5s -> 1s)
 let lastRank = 'C';
 let lastDailyResult = null;
-let dictSorted = null;
 
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -219,9 +222,22 @@ if (SURVIVAL) {
     $('words-title').textContent = 'Palavras da rodada';
     $('end-tag').textContent = 'SOBREVIVÊNCIA';
 } else if (DAILY) {
-    $('code').previousElementSibling.textContent = 'Diário';
+    $('hud-left-label').textContent = 'Diário';
     $('end-tag').textContent = dailyWasDone ? 'DIÁRIO · TREINO' : 'DESAFIO DO DIA';
     if ($('again-btn')) $('again-btn').textContent = 'Jogar treino';
+} else if (CHAIN) {
+    $('chain-bar').classList.remove('hidden');
+    $('hud-left-label').textContent = 'Corrente';
+    $('end-tag').textContent = 'CORRENTE';
+} else if (ECLIPSE) {
+    $('eclipse-bar').classList.remove('hidden');
+    $('hud-left-label').textContent = 'Turno';
+    $('hud-mid-label').textContent = 'Sombras';
+    $('end-tag').textContent = 'ECLIPSE // TÁRTARO';
+}
+if (ghost) {
+    $('duel-bar').classList.remove('hidden');
+    $('end-tag').textContent = 'DUELO FANTASMA';
 }
 
 // Confirmação ao sair da partida pelo ✕
@@ -230,7 +246,7 @@ const exitDialog = $('exit-dialog');
 const exitCancel = $('exit-cancel');
 if (exitBtn) {
     exitBtn.addEventListener('click', (e) => {
-        if (!running || endTime === Infinity) return;
+        if (!running || (!ECLIPSE && endTime === Infinity)) return;
         e.preventDefault();
         if (exitDialog && typeof exitDialog.showModal === 'function') {
             if (boardEl.parentElement) boardEl.parentElement.classList.add('board-blur');
@@ -247,19 +263,6 @@ if (exitDialog) {
 }
 if (exitCancel) {
     exitCancel.addEventListener('click', () => exitDialog && exitDialog.close());
-} else if (CHAIN) {
-    $('chain-bar').classList.remove('hidden');
-    $('hud-left-label').textContent = 'Corrente';
-    $('end-tag').textContent = 'CORRENTE';
-} else if (ECLIPSE) {
-    $('eclipse-bar').classList.remove('hidden');
-    $('hud-left-label').textContent = 'Turno';
-    $('hud-mid-label').textContent = 'Sombras';
-    $('end-tag').textContent = 'ECLIPSE // TÁRTARO';
-}
-if (ghost) {
-    $('duel-bar').classList.remove('hidden');
-    $('end-tag').textContent = 'DUELO FANTASMA';
 }
 
 function showGainEl(id, text) {
@@ -681,9 +684,8 @@ function tick() {
     } else if (left > 5) {
         lastTickSec = null;
     }
-    if (left === 0) { sfx.end(); return finish(); }
     updateDuelBar();
-    if (left === 0) return finish();
+    if (left === 0) { sfx.end(); return finish(); }
     setTimeout(tick, 250);
 }
 
@@ -817,13 +819,12 @@ function finish(customTag) {
             });
     }
 
-    const all = dict ? solve() : null;
+    const all = dict && !ECLIPSE ? solve() : null;
     let maxPts = 0;
     if (all) for (const w of all) maxPts += points(w);
 
-    const mode = SURVIVAL ? 'surv' : (DAILY ? 'daily' : 'classic');
     lastRank = Stats
-        ? Stats.computeRank({ mode, score, round, maxPts, duration: DURATION })
+        ? Stats.computeRank({ mode: MODE, score, round, maxPts, duration: DURATION })
         : 'C';
     const rankEl = $('end-rank');
     if (rankEl) {
@@ -834,22 +835,15 @@ function finish(customTag) {
     let summary = `${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
     if (SURVIVAL) {
         summary = `Rodada ${round} · ${allWords.length} palavra${allWords.length === 1 ? '' : 's'}`;
+    } else if (ECLIPSE) {
+        summary = `Turno ${round} · ${allWords.length} palavras · ${purifiedTotal} sombras purificadas`;
+    } else if (CHAIN) {
+        summary = `Corrente de ${allWords.length} palavra${allWords.length === 1 ? '' : 's'} · 5×5`;
     } else if (all) {
         summary = `Você achou ${found.size} de ${all.size} possíveis`;
     }
 
     if (all) {
-    } else if (ECLIPSE) {
-        summary = `Turno ${round} · ${allWords.length} palavras · ${purifiedTotal} sombras purificadas`;
-    } else if (CHAIN) {
-        summary = `Corrente de ${allWords.length} palavra${allWords.length === 1 ? '' : 's'} · 5×5`;
-    } else if (dict) {
-        const all = solve();
-        summary = `Você achou ${found.size} de ${all.size} possíveis`;
-    }
-
-    if (dict && !ECLIPSE) {
-        const all = solve();
         const missed = [...all].filter((w) => !found.has(w)).sort((a, b) => b.length - a.length).slice(0, 12);
         if (missed.length) {
             $('end-missed').innerHTML = missed.map((w) => `<li>${disp(w)}</li>`).join('');
@@ -860,7 +854,7 @@ function finish(customTag) {
     const wordsOnly = allWords.map((x) => x[0]);
     const rec = Stats
         ? Stats.recordMatch({
-            mode,
+            mode: MODE,
             score,
             round,
             rank: lastRank,
@@ -884,14 +878,11 @@ function finish(customTag) {
         summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
     }
     if (ghost) renderDuelSummary();
-
-    const b = saveBest();
-    summary += b.isNew ? ' · novo recorde!' : ` · recorde: ${b.best}`;
     $('end-summary').textContent = summary;
 
     // Botão de Duelo Fantasma disponível no Clássico e no Corrente
     const duelBtn = $('duel-btn');
-    if (duelBtn && Duel && !SURVIVAL && !ECLIPSE) {
+    if (duelBtn && Duel && !SURVIVAL && !ECLIPSE && !DAILY) {
         duelBtn.classList.remove('hidden');
         duelBtn.textContent = ghost ? 'Revanche (enviar meu Fantasma)' : 'Desafiar amigo (Fantasma)';
         $('share-btn').classList.remove('primary');
@@ -915,34 +906,26 @@ if ($('duel-btn')) {
 }
 
 $('share-btn').addEventListener('click', async () => {
-    const baseUrl = location.origin + location.pathname;
+    const base = location.origin + location.pathname;
     const url = DAILY
-        ? `${baseUrl}?m=daily&d=${DAILY_DATE}`
-        : `${baseUrl}?c=${code}&s=${SIZE}&t=${DURATION}`;
+        ? `${base}?m=daily&d=${DAILY_DATE}`
+        : CHAIN ? `${base}?c=${code}&m=chain`
+        : `${base}?c=${code}&s=${SIZE}&t=${DURATION}`;
     const longest = allWords.map((x) => x[0]).sort((a, b) => b.length - a.length)[0];
     let text;
     if (DAILY && Stats && lastDailyResult) {
         text = Stats.formatDailyShare(lastDailyResult, Stats.getActiveDailyStreak(), url);
     } else if (SURVIVAL) {
         text = `Wordie Sobrevivência · Rank ${lastRank}\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
-            (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${baseUrl.replace('pag2.html', '')}`;
-    } else {
-        text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)}) · Rank ${lastRank}\n${score} pts · ${found.size} palavras` +
-    const base = location.origin + location.pathname;
-    const url = CHAIN ? `${base}?c=${code}&m=chain` : `${base}?c=${code}&s=${SIZE}&t=${DURATION}`;
-    const longest = allWords.map((x) => x[0]).sort((a, b) => b.length - a.length)[0];
-    let text;
-    if (SURVIVAL) {
-        text = `Wordie Sobrevivência\n${score} pts · rodada ${round} · ${allWords.length} palavras` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${base.replace('pag2.html', '')}`;
     } else if (ECLIPSE) {
-        text = `Wordie Eclipse // Tártaro\n${score} pts · turno ${round} · ${purifiedTotal} sombras purificadas` +
+        text = `Wordie Eclipse // Tártaro · Rank ${lastRank}\n${score} pts · turno ${round} · ${purifiedTotal} sombras purificadas` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${base.replace('pag2.html', '')}`;
     } else if (CHAIN) {
-        text = `Wordie Corrente (5×5, 1:30)\n${score} pts · corrente de ${allWords.length} palavras` +
+        text = `Wordie Corrente (5×5, 1:30) · Rank ${lastRank}\n${score} pts · corrente de ${allWords.length} palavras` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
     } else {
-        text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)})\n${score} pts · ${found.size} palavras` +
+        text = `Wordie (${SIZE}x${SIZE}, ${fmt(DURATION)}) · Rank ${lastRank}\n${score} pts · ${found.size} palavras` +
             (longest ? `\nMaior: ${disp(longest)}` : '') + `\n${url}`;
     }
     try {
@@ -952,9 +935,7 @@ $('share-btn').addEventListener('click', async () => {
 });
 
 $('again-btn').addEventListener('click', () => {
-    if (DAILY) location.href = 'pag2.html?m=daily';
-    else location.href = 'pag2.html?' + (SURVIVAL ? 'm=surv' : 's=' + SIZE + '&t=' + DURATION);
-    if (SURVIVAL || CHAIN || ECLIPSE) location.href = 'pag2.html?m=' + MODE;
+    if (DAILY || SURVIVAL || CHAIN || ECLIPSE) location.href = 'pag2.html?m=' + MODE;
     else location.href = 'pag2.html?s=' + SIZE + '&t=' + DURATION;
 });
 
